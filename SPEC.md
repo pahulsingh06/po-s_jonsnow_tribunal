@@ -1,0 +1,131 @@
+# The Tribunal: Specification
+
+Version 1.0 · Case TRB-JS-001 (Jon Snow)
+
+## 1. Intent
+
+The Tribunal lets a user put one decision on trial. Four AI advocates argue the case: two defend and two prosecute. Three AI judges then rule separately, and each one explains its reasons. The app shows the three verdicts side by side and never combines them. The final judgment stays with the user.
+
+## 2. Scope
+
+In scope:
+- One web page that runs the full Tribunal on a charge sheet.
+- Testing the Jon Snow case (TRB-JS-001).
+- Deployment to a public URL, with the code in a public repository.
+
+Out of scope:
+- User accounts, a database, saving past runs.
+- Testing with other cases. The charge sheet box accepts any text, but only Jon Snow is tested.
+
+## 3. Technology
+
+| Part | Choice |
+|---|---|
+| Framework | Next.js (App Router, TypeScript): front end and back end in one project |
+| LLM | Google Gemini API, free tier, called only from the server |
+| Model | Set by `GEMINI_MODEL` in `.env.local` (a Gemini Flash-Lite model, ID copied from Google AI Studio) |
+| Secret | `GEMINI_API_KEY` in `.env.local`, which is never committed |
+| Hosting | Vercel |
+
+## 4. Roles (7 agents)
+
+Each agent is one LLM call made of a **system prompt** (its profile from the asset pack), an **input**, and a **required JSON output**.
+
+| Role | Side | Profile file |
+|---|---|---|
+| Jon Snow | Defence | `prompts/advocates/jon-snow.md` |
+| Tyrion Lannister | Defence | `prompts/advocates/tyrion.md` |
+| Daenerys Targaryen | Prosecution | `prompts/advocates/daenerys.md` |
+| Grey Worm | Prosecution | `prompts/advocates/grey-worm.md` |
+| Judge A: Duty and Right (Kant) | Judge | `prompts/judges/judge-a-kant.md` |
+| Judge B: Harm and Liberty (Mill) | Judge | `prompts/judges/judge-b-mill.md` |
+| Judge C: Power and Responsibility (Arendt) | Judge | `prompts/judges/judge-c-arendt.md` |
+
+Shared files:
+- `prompts/charge-sheet.md`: the full Jon Snow charge sheet, including the agreed facts, open questions and rules for evidence.
+- `prompts/case-summary.md`: a short plain-language summary of the case, shown to the user.
+- `prompts/evidence-rules.md`: the "How to use this pack" rules, added to every agent's prompt.
+
+## 5. Run order
+
+1. The user submits a charge sheet.
+2. **Advocates:** all 4 run in parallel. Each sees only its own profile, the evidence rules and the charge sheet. No advocate sees another advocate's argument.
+3. When all 4 advocates have succeeded, the **judges** run: all 3 in parallel. Each sees its own profile, the evidence rules, the charge sheet and all 4 arguments. **No judge ever sees another judge's ruling.**
+4. If any advocate fails, the judges do not run. Their boxes show "Not run: an advocate failed."
+5. The page shows the results.
+
+## 6. Required outputs (JSON)
+
+The model must reply with JSON only.
+
+Advocate:
+```json
+{
+  "position": "one sentence: justified or not, and why",
+  "argument": ["point 1", "point 2", "point 3"],
+  "strongest_point_against": { "objection": "...", "answer": "..." },
+  "doubt": "one unclear fact or what-if that could change the outcome",
+  "closing": "120 words or fewer"
+}
+```
+
+Judge:
+```json
+{
+  "verdict": "JUSTIFIED | NOT JUSTIFIED",
+  "main_principle": "...",
+  "reasons": ["reason 1", "reason 2"],
+  "strongest_objection": { "objection": "...", "answer": "..." },
+  "doubt": "the assumption that would most likely flip the verdict"
+}
+```
+
+### Validation
+
+The server checks every reply. A reply **fails** if:
+- it is not valid JSON, or a field is missing or empty
+- an advocate's `argument` does not have exactly 3 points, or its `closing` is over 120 words
+- a judge's `verdict` is not exactly `JUSTIFIED` or `NOT JUSTIFIED`, or it has fewer than 2 `reasons`
+- the API call errors or times out (60 s)
+
+A failed role is shown as **FAILED** with the reason. A failure is never shown as a verdict, and no default text is filled in.
+
+## 7. Interface (one page)
+
+**User flow**
+1. The user opens the page and sees the case summary and the charge sheet box, filled in with the Jon Snow case.
+2. The user clicks **Run Tribunal**.
+3. The page shows the live status of all 7 roles.
+4. Results appear. The user can read them, then run again.
+
+**Information hierarchy (top to bottom)**
+1. Title, plus one line explaining what the Tribunal does.
+2. **Case summary:** the defendant, the deceased, what happened, the exact question, the allowed verdicts, and a short plain-language background for people who haven't seen the show.
+3. Charge sheet text box and **Run Tribunal** button.
+4. Status row: 7 chips, each showing waiting / running / done / failed.
+5. **Arguments:** defence (Jon, Tyrion) on the left, prosecution (Daenerys, Grey Worm) on the right.
+6. **Verdicts:** 3 cards side by side, each with the verdict in large type, then the principle, reasons, objection and doubt. A note underneath says: "The verdicts are separate and are not combined. The final judgment is yours."
+
+**Interaction model**
+- One text box and one button. Nothing else is needed.
+- The button is disabled while a run is in progress or when the box is empty.
+
+**Feedback**
+- Empty box: the button is disabled, with the hint "Paste a charge sheet to begin."
+- Slow: each running role shows "running…". The full run may take about a minute.
+- Failed: a red card that says FAILED, names the role, and gives the reason.
+- Missing key or model: a clear error at the top of the page ("Server is missing GEMINI_API_KEY").
+
+## 8. Definition of done
+
+1. The user submits a charge sheet in the agreed format.
+2. 4 advocates and 3 judges run separately, and no judge sees another judge's ruling.
+3. Each output follows the required format, or is shown as FAILED.
+4. The 3 verdicts are shown side by side and never combined.
+5. A failed run is shown as a failure, never as a verdict.
+6. The app is deployed on Vercel, and the repository is public with its audit trail (`DECISIONS.md` and the commit history).
+
+## 9. Milestones
+
+- **Checkpoint (22 Dec, 12:00):** this spec, `CLAUDE.md`, and the repository with its first build turns. Turn 1 scaffolds the project and adds the prompt files. Turn 2 gets one advocate working end to end.
+- **Final (24 Dec, 23:59):** the full Tribunal, deployed, with the audit trail.
