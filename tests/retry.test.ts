@@ -1,6 +1,6 @@
 // Checks the retry policy in lib/retry.ts (SPEC §6: retry 503/429 up to 2 times).
 // Fake attempts and a fake sleep, so no LLM calls and no real waiting.
-// Run: node scripts/test-retry.ts
+// Run: npm test   (or: node tests/retry.test.ts)
 import { describeApiError, withRetry, type Attempt } from "../lib/retry.ts";
 
 const OVERLOADED = JSON.stringify({

@@ -116,3 +116,22 @@
 
 **Open issues:**
 - If the model stays overloaded for more than about 10 s, the role still fails (as SPEC requires). With several roles in parallel later, 429 rate limits may become more likely. That is the case the 429 retry is for.
+
+## 2026-12-22 · Tests folder, npm test and README
+
+**Asked:** The repo checker couldn't find the tests and reported no README. Move the two test scripts into `tests/` as `*.test.ts`, add `npm test`, and write a README with the live link.
+
+**Done:**
+- `git mv scripts/test-validate.ts tests/validate.test.ts` and `git mv scripts/test-retry.ts tests/retry.test.ts`. The test code is unchanged apart from the "Run:" comment, and the imports (`../lib/...`) still resolve.
+- `package.json`: `"test": "node --test tests/*.test.ts"`. This uses Node's built-in test runner, so there's no new dependency. Each file is one test and fails if it exits non-zero.
+- `tsconfig.json`: added `tests` to `exclude` (the tests import with a `.ts` extension, which Next's type check rejects).
+- `README.md`: name, one-line description, what the Tribunal does, current status (only Jon Snow runs so far), how to run it locally (`npm install`, `.env.local` from `.env.example` with your own key and model, `npm run dev`, `npm test`), links to SPEC.md and DECISIONS.md, and the live app at https://po-s-jonsnow-tribunal.vercel.app/ (deployed by the user).
+- Left as is, by the user's choice: `package.json` has no `"type": "module"`, so Node prints a harmless "module type not specified" warning when the tests run.
+
+**Checked:**
+- `npm test`: 2/2 files pass (retry: 14 checks, validate: 13 checks).
+- `npm run build`: succeeds.
+- The live link returns HTTP 200. No Tribunal run was made on the live app.
+
+**Open issues:**
+- The README's "current status" line must be updated as more roles are added.

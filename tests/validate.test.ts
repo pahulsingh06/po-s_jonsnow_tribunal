@@ -1,5 +1,5 @@
 // Checks lib/validate.ts against the SPEC §6 rules. No LLM calls.
-// Run: node scripts/test-validate.ts   (Node 23+ runs TypeScript directly)
+// Run: npm test   (or: node tests/validate.test.ts; Node 23+ runs TypeScript directly)
 import { validateAdvocate } from "../lib/validate.ts";
 
 const good = {
