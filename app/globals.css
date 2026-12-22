@@ -72,3 +72,105 @@ button:disabled {
   background: #aaa;
   cursor: not-allowed;
 }
+
+.run-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.hint {
+  color: #777;
+  font-size: 0.9rem;
+}
+
+.error-banner {
+  background: #fdecea;
+  border: 1px solid #d93025;
+  color: #a50e0e;
+  border-radius: 8px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.25rem;
+  font-weight: 600;
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.chip {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.chip-running {
+  border-color: #c9a227;
+  background: #fff8e1;
+}
+
+.chip-done {
+  border-color: #2e7d32;
+  background: #e8f5e9;
+}
+
+.chip-failed {
+  border-color: #d93025;
+  background: #fdecea;
+  color: #a50e0e;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 700px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.advocate-card h3 {
+  margin: 0 0 0.5rem;
+}
+
+.advocate-card h4 {
+  margin: 1rem 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.advocate-card ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.side {
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #777;
+}
+
+.position {
+  font-weight: 600;
+}
+
+.failed-card {
+  border: 2px solid #d93025;
+  background: #fdecea;
+  color: #a50e0e;
+}
+
+.failed-label {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0 0 0.25rem;
+}

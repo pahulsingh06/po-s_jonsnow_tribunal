@@ -1,0 +1,105 @@
+// Validation of model replies against SPEC.md §6. No defaults are ever filled in:
+// a reply either passes as-is or comes back as FAILED with a reason.
+
+export type Advocate = {
+  position: string;
+  argument: string[];
+  strongest_point_against: { objection: string; answer: string };
+  doubt: string;
+  closing: string;
+};
+
+export type RoleResult<T> =
+  | { status: "done"; data: T }
+  | { status: "failed"; reason: string };
+
+export const MAX_CLOSING_WORDS = 120;
+
+/** JSON schema sent to Gemini as responseJsonSchema (structure only, no prompt text). */
+export const ADVOCATE_SCHEMA = {
+  type: "object",
+  properties: {
+    position: { type: "string" },
+    argument: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 3 },
+    strongest_point_against: {
+      type: "object",
+      properties: { objection: { type: "string" }, answer: { type: "string" } },
+      required: ["objection", "answer"],
+    },
+    doubt: { type: "string" },
+    closing: { type: "string" },
+  },
+  required: ["position", "argument", "strongest_point_against", "doubt", "closing"],
+};
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function isNonEmptyString(v: unknown): v is string {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function failed(reason: string): { status: "failed"; reason: string } {
+  return { status: "failed", reason };
+}
+
+/** Parse strictly: the whole reply must be one JSON object. */
+function parseObject(text: string): Record<string, unknown> | string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return "Reply is not valid JSON";
+  }
+  if (!isObject(parsed)) return "Reply is not a JSON object";
+  return parsed;
+}
+
+export function validateAdvocate(text: string): RoleResult<Advocate> {
+  const obj = parseObject(text);
+  if (typeof obj === "string") return failed(obj);
+
+  for (const field of ["position", "doubt", "closing"] as const) {
+    if (!(field in obj)) return failed(`Missing field "${field}"`);
+    if (!isNonEmptyString(obj[field])) return failed(`Field "${field}" is empty or not text`);
+  }
+
+  if (!("argument" in obj)) return failed('Missing field "argument"');
+  const argument = obj.argument;
+  if (!Array.isArray(argument)) return failed('Field "argument" is not a list');
+  if (argument.length !== 3) {
+    return failed(`"argument" has ${argument.length} points; exactly 3 are required`);
+  }
+  if (!argument.every(isNonEmptyString)) return failed('"argument" has an empty point');
+
+  if (!("strongest_point_against" in obj)) return failed('Missing field "strongest_point_against"');
+  const spa = obj.strongest_point_against;
+  if (!isObject(spa)) return failed('Field "strongest_point_against" is not an object');
+  for (const field of ["objection", "answer"] as const) {
+    if (!(field in spa)) return failed(`Missing field "strongest_point_against.${field}"`);
+    if (!isNonEmptyString(spa[field])) {
+      return failed(`Field "strongest_point_against.${field}" is empty or not text`);
+    }
+  }
+
+  const words = countWords(obj.closing as string);
+  if (words > MAX_CLOSING_WORDS) {
+    return failed(`"closing" is ${words} words; the limit is ${MAX_CLOSING_WORDS}`);
+  }
+
+  return {
+    status: "done",
+    data: {
+      position: obj.position as string,
+      argument: argument as string[],
+      strongest_point_against: { objection: spa.objection as string, answer: spa.answer as string },
+      doubt: obj.doubt as string,
+      closing: obj.closing as string,
+    },
+  };
+}

@@ -1,5 +1,6 @@
 import { readPrompt } from "@/lib/prompts";
 import CaseSummary from "./CaseSummary";
+import TribunalRunner from "./TribunalRunner";
 
 export default async function Home() {
   const [caseSummary, chargeSheet] = await Promise.all([
@@ -20,21 +21,7 @@ export default async function Home() {
 
       <CaseSummary markdown={caseSummary} />
 
-      <section className="card">
-        <h2>
-          <label htmlFor="charge-sheet">Charge sheet</label>
-        </h2>
-        <textarea
-          id="charge-sheet"
-          name="chargeSheet"
-          defaultValue={chargeSheet}
-          rows={20}
-          spellCheck={false}
-        />
-        <button type="button" disabled>
-          Run Tribunal
-        </button>
-      </section>
+      <TribunalRunner initialChargeSheet={chargeSheet} />
     </main>
   );
 }

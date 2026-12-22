@@ -32,3 +32,52 @@
 **Open issues:**
 - The SPEC uses "defence" and the asset pack uses "Defense". The pack's spelling is kept inside the prompt files, and the page text uses the SPEC's spelling.
 - On Vercel, the API route (turn 2) reads `prompts/` at runtime. If those files are missing from the serverless bundle, `outputFileTracingIncludes` will be needed in `next.config.ts`.
+
+## 2026-12-22 · Housekeeping: removed the .pptx from docs/
+
+**Asked:** Remove `docs/Session 4_ the Tribunal, agentic workflow, design and documentation.pptx` from the folder and from git tracking, and keep the `.docx`.
+
+**Done:** `git rm` on the .pptx. `docs/` now holds only the asset pack `.docx`, which is the only source the prompt files are built from.
+
+**Note:** The .pptx is still in the history of the first commit (`5c680dc`), which is already on GitHub. Removing it from history would mean rewriting history and force-pushing, which this project doesn't do.
+
+## 2026-12-22 · Turn 2: Jon Snow advocate end to end
+
+**Asked:** Get one advocate (Jon Snow) working end to end: a Gemini call in `lib/llm.ts` (env vars, JSON output, 60 s timeout), validation of the reply in `lib/validate.ts` (SPEC §6), `app/api/tribunal/route.ts` running only Jon, and an enabled Run button that shows "running…", then Jon's argument or a red FAILED card, plus a clear error if the key or model is missing.
+
+**Done:**
+- Added `@google/genai` (3.12.0) and `server-only`.
+- `prompts/output/advocate-json.md` (new, approved by the user): "Reply with JSON only" plus the advocate JSON template copied from SPEC §6. It's needed because the profiles describe the output in prose but don't give the JSON key names, and prompt text may not live in code.
+- `lib/llm.ts` (server only):
+  - `callGemini({ system, input, jsonSchema })` reads `GEMINI_API_KEY` and `GEMINI_MODEL` from `process.env` and sets `responseMimeType: "application/json"` plus `responseJsonSchema`.
+  - It has a 60 s timeout (AbortController plus a race, so it fires even if the SDK ignores the abort) and never throws: every problem comes back as `{ ok: false, reason }`.
+  - Error text is scrubbed of the API key and cut to 300 characters. `missingEnv()` reports variable names only.
+  - It uses API version `v1beta`, because the SDK defaults to `v1`, where newer models and `responseJsonSchema` may not be available.
+- `lib/validate.ts`:
+  - `validateAdvocate(text)` returns `{ status: "done", data }` or `{ status: "failed", reason }`.
+  - A reply fails if it isn't strict JSON (no fence stripping), isn't an object, has a missing or empty field (including `strongest_point_against.objection/answer`), has an `argument` with other than exactly 3 non-empty points, or has a `closing` over 120 words (split on whitespace).
+  - Extra fields are ignored and no defaults are filled in.
+  - `ADVOCATE_SCHEMA` (structure only, no descriptions) is sent to Gemini.
+- `app/api/tribunal/route.ts` (POST `{ chargeSheet }`, `runtime = "nodejs"`, `maxDuration = 60`):
+  - A missing key or model returns `500 { error: "Server is missing …" }` without calling Gemini. An empty charge sheet returns `400`.
+  - Otherwise: system = `evidence-rules.md` + `advocates/jon-snow.md` + `output/advocate-json.md`, input = the charge sheet, and the response is `{ roles: { jon } }`.
+  - Failures are logged by reason only.
+- `next.config.ts`: `outputFileTracingIncludes` bundles `prompts/**` with the API route for Vercel.
+- `app/TribunalRunner.tsx` (client):
+  - Editable textarea. The Run button is disabled while running or when the box is empty, with the hint "Paste a charge sheet to begin."
+  - Status chip for Jon (waiting / running… / done / failed). The defence column shows Jon's argument card (position, 3 points, strongest point against with its answer, doubt, closing) or a red FAILED card with the role and reason.
+  - Server errors (missing key or model) and network errors show as a red banner at the top. The missing-key error appears after clicking Run, not on page load (approved in the plan).
+- `scripts/test-validate.ts` (excluded from `tsconfig.json` because it imports with a `.ts` extension).
+
+**Checked (how it was tested):**
+- `node scripts/test-validate.ts`: 13/13 pass. Cases: valid, not JSON, JSON in code fences, empty string, array instead of object, missing field, empty field, 2 points, 4 points, empty point, missing `answer`, 120-word closing (passes), 121-word closing (fails).
+- `npm run build`: succeeds; `/api/tribunal` is dynamic and `/` is static.
+- Production server (`next start`, which loads `.env.local` itself; the agent never opened it), POST with the full charge sheet:
+  - A real Gemini call came back in about 1 s as `FAILED: API error: 404 models/gemini-3.8-flash-lite is not found…`, on both `v1` and `v1beta`. So the API-error path works and the key doesn't appear in the reason. But the configured model ID isn't valid for this key.
+  - With `GEMINI_MODEL` blanked in the server's environment, the route returned `500 {"error":"Server is missing GEMINI_MODEL"}` and made no call.
+  - After the user corrected `GEMINI_MODEL`, the first call returned `FAILED: API error: 503 … high demand` (a temporary Google-side overload, shown correctly as FAILED). A retry about 20 s later returned `done` in about 3 s: a one-sentence position, 3 argument points, an objection with its answer, a doubt, and a 103-word closing. It passed validation unchanged.
+
+**Open issues:**
+- The free-tier model can return 503 "high demand". Per SPEC it is shown as FAILED, and the app does not retry automatically. Retries could be added later if the SPEC is changed to allow them.
+- Still to do: the user's check in the browser, then the commit and push.
+- The Vercel deploy will need `GEMINI_API_KEY` and `GEMINI_MODEL` set in the project's environment variables. `maxDuration` will need to grow when the judges run after the advocates (two phases of up to 60 s each).
