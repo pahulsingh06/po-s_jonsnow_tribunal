@@ -81,3 +81,38 @@
 - The free-tier model can return 503 "high demand". Per SPEC it is shown as FAILED, and the app does not retry automatically. Retries could be added later if the SPEC is changed to allow them.
 - Still to do: the user's check in the browser, then the commit and push.
 - The Vercel deploy will need `GEMINI_API_KEY` and `GEMINI_MODEL` set in the project's environment variables. `maxDuration` will need to grow when the judges run after the advocates (two phases of up to 60 s each).
+
+## 2026-12-22 · Retry on Gemini overload (503) and rate limit (429)
+
+**Asked:** In the browser, Jon failed with `503 UNAVAILABLE: This model is currently experiencing high demand`. In testing, 2 of 6 calls to the configured Flash-Lite model failed this way. With 7 calls per full run, most runs would not complete. The user approved retrying 503/429 only, and changing SPEC §6 to match.
+
+**Done:**
+- SPEC §6 validation rule now reads: "the API call errors or times out (60 s). A temporary overload (503) or rate limit (429) is retried up to 2 times within the 60 s limit before the role fails."
+- `lib/retry.ts` (new, no SDK dependency so it can be tested):
+  - `withRetry` retries only when the status is 503 or 429, waiting 2 s and then 5 s, for at most 3 attempts.
+  - Every other failure stops at once and is never retried: 400, 403, 404, 500, network errors with no status, empty replies, invalid JSON, validation failures.
+  - It stops when the 60 s timeout aborts, including during a wait.
+  - `describeApiError` turns the SDK's JSON error into one line, e.g. `Gemini is overloaded (503 UNAVAILABLE) after 3 attempts: This model is …`.
+- `lib/llm.ts`:
+  - Each request now goes through `withRetry`. The status comes from the SDK's `ApiError.status`.
+  - The existing 60 s timeout covers all attempts and waits together.
+  - Each retry is logged as `[gemini] 503, retry 1 in 2 s`: status only, no prompt text, no key. The final reason is still scrubbed of the key.
+  - Empty replies are still reported as "Empty reply from the model" and are not retried.
+- `scripts/test-retry.ts` (new): fake attempts and a fake sleep, no LLM calls.
+
+**Checked:**
+- `node scripts/test-retry.ts`: 14 checks pass:
+  - success on the first try
+  - 503 then success (one 2 s wait)
+  - 429, 503, then success (2 s + 5 s)
+  - 503 three times: fails after 3 attempts with no 4th, and the reason text is exact
+  - 400 / 403 / 404 / 500 / network error: no retry
+  - timeout firing during a wait: no further attempt
+  - the onRetry log hook, the 429 reason text, and plain-text error messages
+- `node scripts/test-validate.ts`: still 13/13. `npm run build`: succeeds.
+- Live, production server:
+  - With `GEMINI_MODEL=does-not-exist` in the server's environment: `FAILED: API error (404 NOT_FOUND): models/does-not-exist is not found …` in 1.0 s, with no retry. This shows real SDK errors carry the status code.
+  - 5 runs with the configured model: all `done`, 3 points each, closings of 80–113 words, 4–10 s each. The server log showed no retries, so Google returned no 503 during this test and the slower runs were just model latency. The retry path itself is covered by the unit tests, not by a live 503.
+
+**Open issues:**
+- If the model stays overloaded for more than about 10 s, the role still fails (as SPEC requires). With several roles in parallel later, 429 rate limits may become more likely. That is the case the 429 retry is for.

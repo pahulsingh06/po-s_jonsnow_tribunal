@@ -86,7 +86,7 @@ The server checks every reply. A reply **fails** if:
 - it is not valid JSON, or a field is missing or empty
 - an advocate's `argument` does not have exactly 3 points, or its `closing` is over 120 words
 - a judge's `verdict` is not exactly `JUSTIFIED` or `NOT JUSTIFIED`, or it has fewer than 2 `reasons`
-- the API call errors or times out (60 s)
+- the API call errors or times out (60 s). A temporary overload (503) or rate limit (429) is retried up to 2 times within the 60 s limit before the role fails.
 
 A failed role is shown as **FAILED** with the reason. A failure is never shown as a verdict, and no default text is filled in.
 

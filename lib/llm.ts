@@ -1,5 +1,6 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI } from "@google/genai";
+import { withRetry, type Attempt } from "./retry";
 
 export const TIMEOUT_MS = 60_000;
 
@@ -22,7 +23,9 @@ function scrub(text: string): string {
 
 /**
  * One Gemini call: system prompt + one user input, JSON output, 60 s timeout.
- * Never throws; every problem comes back as { ok: false, reason }.
+ * A 503 (overloaded) or 429 (rate limit) is retried up to 2 times inside the
+ * same 60 s (see lib/retry.ts). Never throws; every problem comes back as
+ * { ok: false, reason }.
  */
 export async function callGemini(opts: {
   system: string;
@@ -43,37 +46,52 @@ export async function callGemini(opts: {
     timer = setTimeout(() => {
       controller.abort();
       resolve({ ok: false, reason: `Timed out after ${TIMEOUT_MS / 1000} s` });
-    }, TIMEOUT_MS);
+    }, TIMEOUT_MS); // covers all attempts and waits together
   });
 
+  const timedOut: LlmResult = { ok: false, reason: `Timed out after ${TIMEOUT_MS / 1000} s` };
+
   const call = (async (): Promise<LlmResult> => {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: opts.input,
-        config: {
-          systemInstruction: opts.system,
-          responseMimeType: "application/json",
-          ...(opts.jsonSchema ? { responseJsonSchema: opts.jsonSchema } : {}),
-          abortSignal: controller.signal,
-        },
-      });
-      const text = response.text;
-      if (!text || !text.trim()) {
-        const finish = response.candidates?.[0]?.finishReason;
+    // One API request. 503/429 are retried by withRetry (SPEC §6); nothing else is.
+    const attempt = async (): Promise<Attempt<{ text?: string; finish?: string }>> => {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: opts.input,
+          config: {
+            systemInstruction: opts.system,
+            responseMimeType: "application/json",
+            ...(opts.jsonSchema ? { responseJsonSchema: opts.jsonSchema } : {}),
+            abortSignal: controller.signal,
+          },
+        });
         return {
-          ok: false,
-          reason: `Empty reply from the model${finish ? ` (finish reason: ${finish})` : ""}`,
+          ok: true,
+          value: { text: response.text, finish: response.candidates?.[0]?.finishReason },
         };
+      } catch (err) {
+        const status = err instanceof ApiError ? err.status : undefined;
+        const message = err instanceof Error ? err.message : String(err);
+        return { ok: false, status, message };
       }
-      return { ok: true, text };
-    } catch (err) {
-      if (controller.signal.aborted) {
-        return { ok: false, reason: `Timed out after ${TIMEOUT_MS / 1000} s` };
-      }
-      const message = err instanceof Error ? err.message : String(err);
-      return { ok: false, reason: scrub(`API error: ${message}`) };
+    };
+
+    const outcome = await withRetry(attempt, {
+      signal: controller.signal,
+      onRetry: ({ status, retry, delayMs }) =>
+        console.warn(`[gemini] ${status}, retry ${retry} in ${delayMs / 1000} s`),
+    });
+    if (controller.signal.aborted) return timedOut;
+    if (!outcome.ok) return { ok: false, reason: scrub(outcome.reason) };
+
+    const { text, finish } = outcome.value;
+    if (!text || !text.trim()) {
+      return {
+        ok: false,
+        reason: `Empty reply from the model${finish ? ` (finish reason: ${finish})` : ""}`,
+      };
     }
+    return { ok: true, text };
   })();
 
   try {
