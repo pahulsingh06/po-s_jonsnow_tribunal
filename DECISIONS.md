@@ -135,3 +135,11 @@
 
 **Open issues:**
 - The README's "current status" line must be updated as more roles are added.
+
+## 2026-12-28 · Step 1: new final deadline
+
+**Asked:** Change the final milestone in SPEC §9 to 29 Dec, 23:59, before building the full Tribunal tonight in 6 steps (plan approved by the user).
+
+**Done:** SPEC §9 now reads "Final (29 Dec, 23:59): the full Tribunal, deployed, with the audit trail." Nothing else in the SPEC changed.
+
+**Checked:** `npm test` and `npm run build` pass. No code changed.

@@ -128,4 +128,4 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 ## 9. Milestones
 
 - **Checkpoint (22 Dec, 12:00):** this spec, `CLAUDE.md`, and the repository with its first build turns. Turn 1 scaffolds the project and adds the prompt files. Turn 2 gets one advocate working end to end.
-- **Final (24 Dec, 23:59):** the full Tribunal, deployed, with the audit trail.
+- **Final (29 Dec, 23:59):** the full Tribunal, deployed, with the audit trail.
