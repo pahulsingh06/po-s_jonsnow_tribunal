@@ -268,3 +268,22 @@
 - **Free-tier overload:** about 4 of 20 live advocate calls tonight failed with a 503 even after 2 retries, and any one advocate failure skips the judges. Options for the user to decide: longer waits between retries (still within 60 s, no SPEC change), or a less busy model in `GEMINI_MODEL`.
 - **Vercel setting:** confirm Fluid compute is on for this project (Vercel → Project → Settings → Functions). Without it, Hobby may cap the function well below 150 s, and a full run could end in a 504.
 - **Not checked by the agent:** the page in a real browser (layout of the 3 boxes, stacking on a narrow screen). The user is checking this.
+
+## 2026-12-29 · Key security is structural, not prompt-based
+
+Telling a model or agent not to print the API keys is not enough, because a model cannot be relied on to obey. Key safety must come from the system's structure: what code can reach the keys, what leaves the server, what git accepts, and tests that prove it.
+
+**Measures (put in place by the commits that follow this entry):**
+- **What code can reach the keys:**
+  - The keys are read in one place only, `lib/secrets.ts`, which is marked `import "server-only"` so it can never be bundled for the browser. Both providers get their key from it.
+  - A test fails if any other file in `app/` or `lib/` contains `process.env`.
+- **One `redact()`:** it removes both key values, plus anything shaped like a Gemini or OpenRouter key, from any error text before it is logged or returned. Every error goes through it.
+- **What leaves the server:**
+  - API responses to the browser contain only results and FAILED reasons. The reasons are fixed messages chosen by status code ("API key rejected (401)", "Provider overloaded (503) after 3 attempts", …).
+  - Provider error text and request headers are never forwarded, so even a gap in `redact()` would have nothing to leak.
+- **Logs:** they show role names, status codes and attempt numbers only, never prompts, headers or keys.
+- **Agent permissions:** the `.claude/settings.json` deny rules were checked for all `.env*.local` files. Gaps are reported to the user, who changes that file herself.
+- **What git accepts:** a committed pre-commit hook (`.githooks/pre-commit` → `scripts/check-secrets.mjs`) blocks any commit that stages a `.env*` file other than `.env.example`, or a file containing something shaped like an API key. It reports the file and line only, never the match.
+- **Tests that prove it:**
+  - With fake keys and a stubbed `fetch`, every error path is forced for both providers and through the API route: bad key (401), 404, 429, 503, timeout, bad JSON, empty reply and network error. The tests assert the fake key appears in no response, no error message and no log output.
+  - A bundle test scans `.next/static` after the build for key names and key-shaped values.
