@@ -143,3 +143,39 @@
 **Done:** SPEC §9 now reads "Final (29 Dec, 23:59): the full Tribunal, deployed, with the audit trail." Nothing else in the SPEC changed.
 
 **Checked:** `npm test` and `npm run build` pass. No code changed.
+
+## 2026-12-28 · Step 2: all 4 advocates in parallel
+
+**Asked:** Run Jon, Tyrion, Daenerys and Grey Worm in parallel. Each sees only its own profile, the evidence rules and the charge sheet, and all use the same validator. Page: 4 status chips, defence on the left and prosecution on the right. One failed advocate shows FAILED while the others still show. Add a test that each advocate prompt holds only its own profile.
+
+**Done:**
+- `lib/roles.ts`: the 7 roles (id, name, side, profile file) and the shared prompt file paths. Names and paths only, no prompt text.
+- `lib/tribunal.ts`:
+  - `buildAdvocatePrompt` (system = evidence rules + own profile + `output/advocate-json.md`; input = the charge sheet) and `runTribunal`.
+  - `runTribunal` takes `callModel` and `loadPrompt` as parameters, so the tests run it with a fake model and no Gemini calls.
+  - The 4 advocates run with `Promise.all`, each validated by `validateAdvocate`.
+- `app/api/tribunal/route.ts` now streams NDJSON events (approved in the plan, for SPEC §7 "live status"): `status` when a role starts, `result` when it finishes, then `end`, or `error` if the run itself throws.
+  - A missing key or model and an empty charge sheet still return a plain JSON error before anything runs.
+- `app/TribunalRunner.tsx`:
+  - Reads the stream and updates the 4 chips live. Defence column (Jon, Tyrion) and prosecution column (Daenerys, Grey Worm). Each advocate shows its own card or its own red FAILED card.
+  - If the stream ends while a role is still running, that role is shown as FAILED ("the run ended before this role finished"), never as an answer.
+  - Adds the hint "The full run may take about a minute." while running (SPEC §7).
+- `tsconfig.json`: `allowImportingTsExtensions: true` (approved), so `lib/tribunal.ts` can import `./roles.ts` and `./validate.ts` in a way both Next.js and `node --test` accept.
+- `tests/advocates.test.ts` (node:test):
+  - (1) with the real prompt files, each advocate's system prompt contains its own profile, the evidence rules and the output format, contains none of the other 3 advocate profiles and none of the 3 judge profiles, and its input is exactly the charge sheet
+  - (2) `runTribunal` calls each advocate exactly once with only its own profile
+  - (3) one advocate returning invalid JSON is FAILED and the other 3 are done, and each advocate reports "running" once and one result
+
+**Checked:**
+- `npm test`: 5/5 files and tests pass. `npm run build`: succeeds.
+- Live run 1 (production server, real Gemini): all 4 chips went to running at 0.1 s.
+  - Daenerys: done (4 s).
+  - Grey Worm: FAILED, `"closing" is 129 words; the limit is 120` (the validator working on a real reply).
+  - Jon and Tyrion: FAILED, `Gemini is overloaded (503 UNAVAILABLE) after 3 attempts`.
+  - The server log showed the retries (`503, retry 1 in 2 s`, `retry 2 in 5 s`). This was the first live 503 retry.
+- Live run 2, 30 s later: Tyrion, Jon and Grey Worm done (3–15 s); Daenerys FAILED with a 503 after 3 attempts.
+- Every advocate succeeded at least once across the two runs.
+
+**Open issues:**
+- Google's free tier is often overloaded right now: 3 of 8 live advocate calls tonight failed with a 503 even after retries. Because the judges need all 4 advocates (SPEC §5), a full run will often stop after phase 1. Longer waits between retries (still within the 60 s) are possible without changing the SPEC. They are left for the user to decide.
+- The model sometimes writes closings over 120 words. Per SPEC that is FAILED, and it isn't trimmed or fixed.

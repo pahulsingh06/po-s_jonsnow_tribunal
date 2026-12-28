@@ -1,12 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import type { Advocate, RoleResult } from "@/lib/validate";
+import { ADVOCATES, type AdvocateId, type RoleId } from "@/lib/roles";
+import type { TribunalEvent } from "@/lib/tribunal";
+import type { Advocate } from "@/lib/validate";
 
 type Status = "waiting" | "running" | "done" | "failed";
-type RoleState = { status: Status; data?: Advocate; reason?: string };
+type RoleState = { status: Status; data?: unknown; reason?: string };
+type States = Record<RoleId, RoleState>;
 
-const JON = { key: "jon", name: "Jon Snow", side: "Defence" } as const;
+const ALL_ROLES: readonly { id: RoleId; name: string }[] = [...ADVOCATES];
+
+function initialStates(): States {
+  return Object.fromEntries(ALL_ROLES.map((r) => [r.id, { status: "waiting" }])) as States;
+}
 
 function StatusChip({ name, status }: { name: string; status: Status }) {
   const label = status === "running" ? "running…" : status;
@@ -56,45 +63,84 @@ function AdvocateCard({ name, side, data }: { name: string; side: string; data: 
   );
 }
 
+function AdvocateSlot({ id, states }: { id: AdvocateId; states: States }) {
+  const role = ADVOCATES.find((r) => r.id === id)!;
+  const s = states[id];
+  if (s.status === "done") return <AdvocateCard name={role.name} side={role.side} data={s.data as Advocate} />;
+  if (s.status === "failed") return <FailedCard name={role.name} reason={s.reason ?? ""} />;
+  return null;
+}
+
 export default function TribunalRunner({ initialChargeSheet }: { initialChargeSheet: string }) {
   const [chargeSheet, setChargeSheet] = useState(initialChargeSheet);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [jon, setJon] = useState<RoleState>({ status: "waiting" });
+  const [states, setStates] = useState<States>(initialStates);
 
   const empty = chargeSheet.trim().length === 0;
+  const setRole = (id: RoleId, next: RoleState) => setStates((prev) => ({ ...prev, [id]: next }));
+
+  function handle(event: TribunalEvent) {
+    if (event.type === "status") setRole(event.role, { status: "running" });
+    else if (event.type === "result") {
+      const r = event.result;
+      if (r.status === "done") setRole(event.role, { status: "done", data: r.data });
+      else setRole(event.role, { status: "failed", reason: r.reason });
+    } else if (event.type === "error") setError(event.message);
+  }
 
   async function run() {
     setRunning(true);
     setError(null);
-    setJon({ status: "running" });
+    setStates(initialStates());
+    let ended = false;
     try {
       const res = await fetch("/api/tribunal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chargeSheet }),
       });
-      const body = await res.json().catch(() => null);
-      if (!res.ok || !body?.roles) {
+      if (!res.ok || !res.body) {
+        const body = await res.json().catch(() => null);
         setError(body?.error ?? `Request failed (HTTP ${res.status})`);
-        setJon({ status: "waiting" });
         return;
       }
-      const result = body.roles[JON.key] as RoleResult<Advocate> | undefined;
-      if (!result) {
-        setJon({ status: "failed", reason: "No result returned for this role" });
-      } else if (result.status === "done") {
-        setJon({ status: "done", data: result.data });
-      } else {
-        setJon({ status: "failed", reason: result.reason });
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (!line) continue;
+          const event = JSON.parse(line) as TribunalEvent;
+          if (event.type === "end") ended = true;
+          handle(event);
+        }
       }
+      if (!ended) setError("The connection to the server ended before the run finished.");
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
-      setJon({ status: "waiting" });
     } finally {
+      // A role still "running" here never got a result: show that as a failure, never as an answer.
+      setStates((prev) => {
+        const next = { ...prev };
+        for (const id of Object.keys(next) as RoleId[]) {
+          if (next[id].status === "running") {
+            next[id] = { status: "failed", reason: "No result: the run ended before this role finished" };
+          }
+        }
+        return next;
+      });
       setRunning(false);
     }
   }
+
+  const anyArgument = ADVOCATES.some((r) => ["done", "failed"].includes(states[r.id].status));
 
   return (
     <>
@@ -121,24 +167,30 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
             Run Tribunal
           </button>
           {empty && <span className="hint">Paste a charge sheet to begin.</span>}
+          {running && <span className="hint">The full run may take about a minute.</span>}
         </div>
       </section>
 
       <section className="status-row" aria-live="polite">
-        <StatusChip name={JON.name} status={jon.status} />
+        {ALL_ROLES.map((r) => (
+          <StatusChip key={r.id} name={r.name} status={states[r.id].status} />
+        ))}
       </section>
 
-      {(jon.status === "done" || jon.status === "failed") && (
+      {anyArgument && (
         <section>
           <h2>Arguments</h2>
           <div className="columns">
-            <div>
-              {jon.status === "done" && jon.data && (
-                <AdvocateCard name={JON.name} side={JON.side} data={jon.data} />
-              )}
-              {jon.status === "failed" && <FailedCard name={JON.name} reason={jon.reason ?? ""} />}
+            <div className="column">
+              <h3 className="column-title">Defence</h3>
+              <AdvocateSlot id="jon" states={states} />
+              <AdvocateSlot id="tyrion" states={states} />
             </div>
-            <div />
+            <div className="column">
+              <h3 className="column-title">Prosecution</h3>
+              <AdvocateSlot id="daenerys" states={states} />
+              <AdvocateSlot id="greyworm" states={states} />
+            </div>
           </div>
         </section>
       )}
