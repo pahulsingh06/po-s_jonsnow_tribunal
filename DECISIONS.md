@@ -384,3 +384,28 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 - OpenRouter has not been called live: the agent has no OpenRouter key and doesn't read `.env.local`. The first real run is the user's (see README).
 - Free OpenRouter models (`:free`) allow 20 requests/min and 50/day for accounts with under 10 credits bought. A full run is 7 requests, so about 7 runs a day.
 - With `require_parameters: true`, a model whose endpoints don't support `response_format` fails with an error instead of replying in free text. Pick a model that lists "structured outputs" on openrouter.ai.
+
+## 2026-12-29 · .env.example and README for two providers
+
+**Asked:** Add the new variable names (empty) to `.env.example`, or give the user the exact lines if the deny rule blocks it. Update the README with how to choose a provider and a short "Key security" section.
+
+**Done:**
+- `.env.example`: the agent's write was refused by the `Read(./.env.*)` deny rule, as expected. The user adds these exact lines herself:
+  ```
+  LLM_PROVIDER=
+  GEMINI_API_KEY=
+  GEMINI_MODEL=
+  OPENROUTER_API_KEY=
+  OPENROUTER_MODEL=
+  ```
+- `README.md`:
+  - "Run it locally" covers both providers, says `npm install` also turns on the secret check, and says to build before `npm test` (the bundle test).
+  - New "Choosing a provider" section: a table of `LLM_PROVIDER` values and their variables, structured-output and free-tier notes, and an OpenRouter `.env.local` example with placeholder values.
+  - New "Key security" section: one reader of the keys, nothing raw leaves the server, status-code-only logs, the pre-commit check, and the tests.
+  - "How it is built" mentions both providers.
+
+**Checked:** `npm run build` and `npm test` (46/46) pass. The README's placeholder values don't trip the pre-commit secret check.
+
+**Open issues:**
+- `.env.example` still has only the two Gemini lines until the user updates it.
+- To use OpenRouter on the live app, `LLM_PROVIDER`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` must also be set in Vercel → Project → Settings → Environment Variables, followed by a redeploy.
