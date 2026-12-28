@@ -287,3 +287,16 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 - **Tests that prove it:**
   - With fake keys and a stubbed `fetch`, every error path is forced for both providers and through the API route: bad key (401), 404, 429, 503, timeout, bad JSON, empty reply and network error. The tests assert the fake key appears in no response, no error message and no log output.
   - A bundle test scans `.next/static` after the build for key names and key-shaped values.
+
+## 2026-12-29 · Second LLM provider: OpenRouter (SPEC §3)
+
+**Asked:** Let the provider be chosen by `LLM_PROVIDER` (`gemini` | `openrouter`), with OpenRouter using `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`.
+
+**Why:** On the Gemini free tier, about 4 in 20 live advocate calls failed with `503 UNAVAILABLE` ("high demand") even after 2 retries (see the 2026-12-28 entries). Because any advocate failure skips all 3 judges (SPEC §5), many full runs ended without verdicts. A second provider lets the user switch without code changes. Gemini stays the default and keeps working.
+
+**Done:**
+- SPEC §3 now lists `LLM_PROVIDER` (default `gemini`), the Gemini and OpenRouter variables, and where secrets live.
+- SPEC §7: the missing-key error names the chosen provider's variable.
+- CLAUDE.md (approved in the plan): the Stack line and rule 1 mention both providers, and rule 1 says the variables are read in `lib/secrets.ts` only.
+
+**Checked:** `npm run build` and `npm test` pass. No code changed in this step; the code follows in the next commits.

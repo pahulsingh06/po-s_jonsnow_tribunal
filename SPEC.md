@@ -22,9 +22,10 @@ Out of scope:
 | Part | Choice |
 |---|---|
 | Framework | Next.js (App Router, TypeScript): front end and back end in one project |
-| LLM | Google Gemini API, free tier, called only from the server |
-| Model | Set by `GEMINI_MODEL` in `.env.local` (a Gemini Flash-Lite model, ID copied from Google AI Studio) |
-| Secret | `GEMINI_API_KEY` in `.env.local`, which is never committed |
+| LLM | Chosen by `LLM_PROVIDER`: `gemini` (default) or `openrouter`. Called only from the server |
+| Gemini | Google Gemini API, free tier. Model set by `GEMINI_MODEL` (a Gemini Flash-Lite model, ID copied from Google AI Studio); key in `GEMINI_API_KEY` |
+| OpenRouter | OpenRouter API. Model set by `OPENROUTER_MODEL` (model ID copied from openrouter.ai); key in `OPENROUTER_API_KEY` |
+| Secrets | All keys and model IDs live in `.env.local` (and in Vercel's environment variables), which is never committed |
 | Hosting | Vercel |
 
 ## 4. Roles (7 agents)
@@ -114,7 +115,7 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 - Empty box: the button is disabled, with the hint "Paste a charge sheet to begin."
 - Slow: each running role shows "running…". The full run may take about a minute.
 - Failed: a red card that says FAILED, names the role, and gives the reason.
-- Missing key or model: a clear error at the top of the page ("Server is missing GEMINI_API_KEY").
+- Missing key or model: a clear error at the top of the page that names the chosen provider's variable ("Server is missing GEMINI_API_KEY", or "Server is missing OPENROUTER_API_KEY").
 
 ## 8. Definition of done
 
