@@ -257,7 +257,10 @@
 - `app/api/tribunal/route.ts`: `maxDuration = 150`. The worst case is 60 s for the advocates (the timeout covers all retries) + 60 s for the judges + reading the prompt files, about 2 minutes, with headroom. This is well under the 300 s Hobby maximum.
 - `README.md`: the status line now describes the full Tribunal, the typical 20–30 s run, and what an overloaded free tier looks like (FAILED advocate, judges "Not run", run again). "How it is built" now mentions `lib/tribunal.ts` and the live status stream.
 
-**Checked:** `npm test`: 17/17 pass. `npm run build`: succeeds.
+**Checked:**
+- `npm test`: 17/17 pass. `npm run build`: succeeds.
+- After the push, Vercel redeployed automatically. One run on the live app (https://po-s-jonsnow-tribunal.vercel.app/api/tribunal) streamed NDJSON. The 4 advocates went running at 1 s and were done by 3.6 s. The 3 judges then went running and were done by 5.5 s: Judge A NOT JUSTIFIED, Judge B JUSTIFIED, Judge C NOT JUSTIFIED.
+- This confirms that on Vercel the prompt files are bundled, the stream reaches the client, and the key and model are set.
 
 **Tonight in summary (steps 1–6, one commit each):** new deadline (SPEC §9); 4 advocates in parallel with live status chips; judge format and validator; 3 judges in parallel only after all 4 advocates succeed, with no judge ever seeing another's ruling (tested with marker replies); 3 separate verdict boxes with the "not combined" note; `maxDuration` 150 s. Two live 7-role runs completed in 21 s and 29 s. Other live runs showed FAILED advocates (503 overload, a 129-word closing) and the judges correctly "Not run".
 
