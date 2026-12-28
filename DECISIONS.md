@@ -348,3 +348,39 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 **Open issues:**
 - The deny-rule gaps above are for the user to decide on. The agent does not edit `.claude/settings.json`.
 - The hook runs only where `core.hooksPath` is set (`npm install` does it). `git commit --no-verify` skips it; that is git's design.
+
+## 2026-12-29 · OpenRouter provider and the provider switch
+
+**Asked:** Add `lib/openrouter.ts` (JSON output, 60 s timeout, the same 429/503 retry). `lib/llm.ts` picks the provider from `LLM_PROVIDER`, defaulting to `gemini`. Add tests for the switch, with no real API calls.
+
+**Done:**
+- OpenRouter's docs (api-reference overview, structured outputs, errors; read 2026-12-29):
+  - endpoint `POST https://openrouter.ai/api/v1/chat/completions` with `Authorization: Bearer <key>`
+  - JSON output through `response_format` (`json_schema` or `json_object`)
+  - `provider.require_parameters: true` routes only to endpoints that support it
+  - text in `choices[0].message.content`
+  - errors are `{ error: { code, message } }`, and **can also come back inside an HTTP 200**, at the top level or on `choices[0]`
+- `lib/openrouter.ts` (`import "server-only"`, plain `fetch`, no new dependency):
+  - Sends a system message (evidence rules + profile + format) and a user message (the input).
+  - Uses `response_format: { type: "json_schema", json_schema: { name: "tribunal_reply", strict: false, schema } }`, or `json_object` without a schema, plus `provider: { require_parameters: true }`.
+  - `strict: false` because our schemas use `minItems`/`maxItems` and no `additionalProperties: false`, which strict mode on some endpoints rejects. Our own validator is the real check either way.
+  - Goes through the same `callWithPolicy` as Gemini: 60 s timeout, 429/503 retry (2 s, 5 s), fixed reasons, status-only logs.
+  - A non-2xx response, or an `error` object inside a 200, becomes a failed attempt carrying only the status (`error.code`, or 502 if missing). The error message is never read.
+- `lib/llm.ts`: `callModel` switches on `providerConfig().provider` (`gemini` → `lib/gemini.ts`, `openrouter` → `lib/openrouter.ts`). The value is trimmed and case-insensitive, empty means `gemini`, and an unknown value means no call and "Server has an unknown LLM_PROVIDER".
+- `.gitattributes`: `.githooks/*` and `*.sh` keep LF line endings, so the hook's `#!/bin/sh` line still works after a Windows checkout (`core.autocrlf` would otherwise turn it into CRLF).
+
+**Checked:**
+- `npm run build` succeeds. `npm test`: 46/46 pass.
+- `tests/provider-switch.test.ts` (new, stubbed `fetch` recording each request):
+  - unset, empty, `gemini` and ` GEMINI ` → Gemini URL (`v1beta/models/<model>:generateContent`) with the Gemini key in `x-goog-api-key` and never the OpenRouter key
+  - `openrouter` and `OpenRouter` → OpenRouter URL, `Bearer` header, model, system and user messages, `json_schema` with our schema, `require_parameters`, and no key in the body
+  - no schema → `json_object`
+  - an unknown provider and a missing key for the chosen provider → no request at all, with the right message
+  - for both providers: 503 then 429 then success = 3 requests, and 404 = 1 request with "Model not found (404)"
+  - OpenRouter: errors inside a 200 (429 at the top level, 503 on the choice) are retried, and a 401 inside a 200 fails at once with "API key rejected (401)"
+- `tests/key-safety.test.ts` now runs every error path for **both** providers, directly and through the route, plus the OpenRouter-only error-in-200 case. No fake key appears anywhere.
+
+**Open issues:**
+- OpenRouter has not been called live: the agent has no OpenRouter key and doesn't read `.env.local`. The first real run is the user's (see README).
+- Free OpenRouter models (`:free`) allow 20 requests/min and 50/day for accounts with under 10 credits bought. A full run is 7 requests, so about 7 runs a day.
+- With `require_parameters: true`, a model whose endpoints don't support `response_format` fails with an error instead of replying in free text. Pick a model that lists "structured outputs" on openrouter.ai.

@@ -32,7 +32,7 @@ function restoreConsole() {
 }
 
 // ---- a fetch stub that echoes the key back in every error ----------------------
-type Scenario = "ok" | "badjson" | "empty" | 400 | 401 | 403 | 404 | 429 | 500 | 503 | "timeout" | "network";
+type Scenario = "ok" | "badjson" | "empty" | "error200" | 400 | 401 | 403 | 404 | 429 | 500 | 503 | "timeout" | "network";
 let scenario: Scenario = "ok";
 let keysSeenInRequests = 0;
 
@@ -67,6 +67,11 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
       status: scenario,
       headers: { "Content-Type": "application/json", "x-echo": leak },
     });
+  }
+  if (scenario === "error200") {
+    // OpenRouter can report an error inside a 200 response (docs: api-reference/errors).
+    const err = { error: { code: 503, message: `Error for ${leak}`, metadata: { headers: leak } } };
+    return new Response(JSON.stringify(err), { status: 200, headers: { "Content-Type": "application/json" } });
   }
   const text = scenario === "badjson" ? `not json, but here is ${leak}` : scenario === "empty" ? "" : "{}";
   const body = isOpenRouter ? openrouterBody(text) : geminiBody(text);
@@ -135,16 +140,21 @@ const ERROR_PATHS: Array<{ scenario: Scenario; reason: RegExp }> = [
   { scenario: "network", reason: /^Could not reach the provider$/ },
   { scenario: "empty", reason: /^Empty reply from the model/ },
 ];
+// OpenRouter only: an error object inside an HTTP 200 body is still a failure (and retried if 503).
+const OPENROUTER_ONLY: Array<{ scenario: Scenario; reason: RegExp }> = [
+  { scenario: "error200", reason: /^Provider overloaded \(503\) after 3 attempts$/ },
+];
+const pathsFor = (provider: string) => (provider === "openrouter" ? [...ERROR_PATHS, ...OPENROUTER_ONLY] : ERROR_PATHS);
 
-// Providers covered by these tests. Step 4 adds "openrouter".
-export const PROVIDERS_UNDER_TEST: Array<"gemini" | "openrouter"> = ["gemini"];
+// Both providers go through every error path.
+export const PROVIDERS_UNDER_TEST: Array<"gemini" | "openrouter"> = ["gemini", "openrouter"];
 
 for (const provider of PROVIDERS_UNDER_TEST) {
   test(`${provider}: every error path gives a fixed reason with no key, and logs carry no key`, async () => {
     useProvider(provider);
     captureConsole();
     try {
-      for (const path of ERROR_PATHS) {
+      for (const path of pathsFor(provider)) {
         scenario = path.scenario;
         const result = await m.llm.callModel({ system: "SYSTEM-PROMPT-TEXT", input: "INPUT-TEXT" });
         assert.equal(result.ok, false, `${provider} ${path.scenario} should fail`);
@@ -177,7 +187,7 @@ for (const provider of PROVIDERS_UNDER_TEST) {
     useProvider(provider);
     captureConsole();
     try {
-      for (const path of ERROR_PATHS) {
+      for (const path of pathsFor(provider)) {
         scenario = path.scenario;
         const body = await runRoute();
         assertNoKey(`route stream (${path.scenario})`, body);
@@ -269,7 +279,7 @@ test("only lib/secrets.ts reads process.env (app/ and lib/)", async () => {
 });
 
 test("modules that handle keys are server-only", async () => {
-  for (const file of ["lib/secrets.ts", "lib/llm.ts", "lib/llm-core.ts", "lib/gemini.ts"]) {
+  for (const file of ["lib/secrets.ts", "lib/llm.ts", "lib/llm-core.ts", "lib/gemini.ts", "lib/openrouter.ts"]) {
     const first = (await readFile(file, "utf-8")).split(/\r?\n/).find((l) => l.trim() && !l.startsWith("//"));
     assert.equal(first, 'import "server-only";', `${file} must start with import "server-only"`);
   }
