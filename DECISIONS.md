@@ -179,3 +179,18 @@
 **Open issues:**
 - Google's free tier is often overloaded right now: 3 of 8 live advocate calls tonight failed with a 503 even after retries. Because the judges need all 4 advocates (SPEC §5), a full run will often stop after phase 1. Longer waits between retries (still within the 60 s) are possible without changing the SPEC. They are left for the user to decide.
 - The model sometimes writes closings over 120 words. Per SPEC that is FAILED, and it isn't trimmed or fixed.
+
+## 2026-12-28 · Step 3: judge output format and validator
+
+**Asked:** Add a judge JSON format file in `prompts/output/` and a judge validator per SPEC §6 (verdict exactly `JUSTIFIED` or `NOT JUSTIFIED`, at least 2 reasons, all fields non-empty), with tests.
+
+**Done:**
+- `prompts/output/judge-json.md`: "Reply with JSON only" plus the judge JSON template copied from SPEC §6, written the same way as `advocate-json.md`.
+- `lib/validate.ts`:
+  - `Judge` type and `validateJudge(text)`.
+  - A reply fails if it isn't strict JSON, isn't an object, or has a missing field. It also fails if `verdict` isn't exactly one of the two strings (case-sensitive, no trimming: `Justified`, `" JUSTIFIED"` and `PARTLY JUSTIFIED` all fail), if `main_principle` or `doubt` is empty, if `reasons` isn't a list of at least 2 non-empty strings (more than 2 is allowed), or if `strongest_objection.objection/answer` is missing or empty.
+  - `JUDGE_SCHEMA` (structure only, verdict as an enum) for Gemini's `responseJsonSchema`.
+  - `RoleResult` gains a `not_run` status for step 4.
+- `tests/judge-validate.test.ts`: 6 tests covering both verdicts, 9 wrong verdict strings, a non-string verdict, 0/1/empty reasons, every missing or empty field, non-JSON, fenced JSON, an empty reply, an array, and that the format file and schema use exactly the SPEC §6 keys.
+
+**Checked:** `npm test`: 11/11 pass. `npm run build`: succeeds. No live calls (judges aren't wired in until step 4).

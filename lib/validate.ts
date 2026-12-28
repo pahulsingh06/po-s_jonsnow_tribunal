@@ -9,9 +9,23 @@ export type Advocate = {
   closing: string;
 };
 
+export type Verdict = "JUSTIFIED" | "NOT JUSTIFIED";
+
+export type Judge = {
+  verdict: Verdict;
+  main_principle: string;
+  reasons: string[];
+  strongest_objection: { objection: string; answer: string };
+  doubt: string;
+};
+
 export type RoleResult<T> =
   | { status: "done"; data: T }
-  | { status: "failed"; reason: string };
+  | { status: "failed"; reason: string }
+  | { status: "not_run"; reason: string };
+
+export const VERDICTS: readonly Verdict[] = ["JUSTIFIED", "NOT JUSTIFIED"];
+export const MIN_REASONS = 2;
 
 export const MAX_CLOSING_WORDS = 120;
 
@@ -100,6 +114,68 @@ export function validateAdvocate(text: string): RoleResult<Advocate> {
       strongest_point_against: { objection: spa.objection as string, answer: spa.answer as string },
       doubt: obj.doubt as string,
       closing: obj.closing as string,
+    },
+  };
+}
+
+/** JSON schema sent to Gemini as responseJsonSchema for judges (structure only). */
+export const JUDGE_SCHEMA = {
+  type: "object",
+  properties: {
+    verdict: { type: "string", enum: [...VERDICTS] },
+    main_principle: { type: "string" },
+    reasons: { type: "array", items: { type: "string" }, minItems: MIN_REASONS },
+    strongest_objection: {
+      type: "object",
+      properties: { objection: { type: "string" }, answer: { type: "string" } },
+      required: ["objection", "answer"],
+    },
+    doubt: { type: "string" },
+  },
+  required: ["verdict", "main_principle", "reasons", "strongest_objection", "doubt"],
+};
+
+export function validateJudge(text: string): RoleResult<Judge> {
+  const obj = parseObject(text);
+  if (typeof obj === "string") return failed(obj);
+
+  if (!("verdict" in obj)) return failed('Missing field "verdict"');
+  const verdict = obj.verdict;
+  if (typeof verdict !== "string" || !(VERDICTS as readonly string[]).includes(verdict)) {
+    return failed(`"verdict" must be exactly JUSTIFIED or NOT JUSTIFIED, got ${JSON.stringify(verdict)}`);
+  }
+
+  for (const field of ["main_principle", "doubt"] as const) {
+    if (!(field in obj)) return failed(`Missing field "${field}"`);
+    if (!isNonEmptyString(obj[field])) return failed(`Field "${field}" is empty or not text`);
+  }
+
+  if (!("reasons" in obj)) return failed('Missing field "reasons"');
+  const reasons = obj.reasons;
+  if (!Array.isArray(reasons)) return failed('Field "reasons" is not a list');
+  if (reasons.length < MIN_REASONS) {
+    return failed(`"reasons" has ${reasons.length}; at least ${MIN_REASONS} are required`);
+  }
+  if (!reasons.every(isNonEmptyString)) return failed('"reasons" has an empty reason');
+
+  if (!("strongest_objection" in obj)) return failed('Missing field "strongest_objection"');
+  const so = obj.strongest_objection;
+  if (!isObject(so)) return failed('Field "strongest_objection" is not an object');
+  for (const field of ["objection", "answer"] as const) {
+    if (!(field in so)) return failed(`Missing field "strongest_objection.${field}"`);
+    if (!isNonEmptyString(so[field])) {
+      return failed(`Field "strongest_objection.${field}" is empty or not text`);
+    }
+  }
+
+  return {
+    status: "done",
+    data: {
+      verdict: verdict as Verdict,
+      main_principle: obj.main_principle as string,
+      reasons: reasons as string[],
+      strongest_objection: { objection: so.objection as string, answer: so.answer as string },
+      doubt: obj.doubt as string,
     },
   };
 }
