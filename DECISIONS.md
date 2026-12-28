@@ -194,3 +194,34 @@
 - `tests/judge-validate.test.ts`: 6 tests covering both verdicts, 9 wrong verdict strings, a non-string verdict, 0/1/empty reasons, every missing or empty field, non-JSON, fenced JSON, an empty reply, an array, and that the format file and schema use exactly the SPEC §6 keys.
 
 **Checked:** `npm test`: 11/11 pass. `npm run build`: succeeds. No live calls (judges aren't wired in until step 4).
+
+## 2026-12-28 · Step 4: the 3 judges
+
+**Asked:** Run the 3 judges in parallel, only after all 4 advocates succeed. Each judge gets its own profile, the evidence rules, the charge sheet and the 4 arguments, never another judge's ruling. Add a test proving no judge prompt contains another judge's output. If any advocate failed, every judge shows "Not run: an advocate failed." Add 3 judge status chips, 7 in total.
+
+**Done:**
+- `prompts/judge-input.md` (new, approved in the plan): a two-heading template, "Charge sheet" with `{{charge_sheet}}` and "The four advocates' arguments" with `{{arguments}}`. The arguments go in as JSON: one object per advocate, with its name, side and validated reply, in the order Jon, Tyrion, Daenerys, Grey Worm.
+- `lib/roles.ts`: paths for `judge-json.md` and `judge-input.md`, plus `NOT_RUN_REASON = "Not run: an advocate failed."`.
+- `lib/tribunal.ts`:
+  - `buildJudgePrompt(parts, chargeSheet, advocates)`. It accepts advocate outputs only, so there is no parameter through which a judge's ruling could reach it.
+  - It fills the template in one pass with a function, so text inside the charge sheet is never re-substituted. It throws if the template lacks a slot.
+  - Phase 2 in `runTribunal`: if any advocate isn't `done`, all 3 judges get `{ status: "not_run", reason: NOT_RUN_REASON }` and no judge call is made. Otherwise the 3 judges run with `Promise.all` and are validated with `validateJudge` (`JUDGE_SCHEMA` is sent to Gemini).
+  - Judge results are collected only after all 3 have finished.
+- Page: 7 status chips. A skipped judge's chip shows "not run" in grey, which is more accurate than "waiting" or "failed". The verdict boxes come in step 5.
+- `tests/judges.test.ts` (6 tests, fake model that puts a unique marker in every reply, with the judges finishing in staggered order A → B → C):
+  - no judge's system prompt or input contains any judge's marker
+  - each judge prompt has its own profile only, the evidence rules, the judge format, the charge sheet and all 4 advocates' markers and names
+  - judges start only after all 4 advocates finished, and all 3 are in flight at once
+  - one failed advocate means 0 judge calls, 3 × `not_run` with the exact text, and no judge ever marked running
+  - one failed judge leaves the other two `done`
+  - the template is filled once and checked for missing slots
+- `tests/advocates.test.ts`: the fake model now also answers judge calls (phase 2 runs when all advocates succeed).
+
+**Checked:**
+- `npm test`: 17/17 pass. `npm run build`: succeeds.
+- Live full runs (production server, real Gemini):
+  - Run 1: Daenerys FAILED (503 after 3 attempts), so all 3 judges were `not_run` with "Not run: an advocate failed." and no judge calls were made.
+  - Runs 2 and 3: all 7 roles `done`, in 21 s and 29 s. Verdicts both times: Judge A NOT JUSTIFIED, Judge B JUSTIFIED, Judge C NOT JUSTIFIED, each with 2 reasons.
+
+**Open issues:**
+- In one run Judge A's `main_principle` was a book title ("Groundwork of the Metaphysics of Morals") rather than a principle. It passes validation because SPEC §6 only requires the field to be non-empty. It isn't corrected, since profiles and replies aren't rewritten.

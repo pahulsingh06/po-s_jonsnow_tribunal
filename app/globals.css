@@ -182,3 +182,9 @@ button:disabled {
   letter-spacing: 0.05em;
   color: #555;
 }
+
+.chip-not_run {
+  border-color: #bbb;
+  background: #eee;
+  color: #666;
+}

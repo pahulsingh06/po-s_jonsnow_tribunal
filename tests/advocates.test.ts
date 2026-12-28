@@ -7,6 +7,15 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ADVOCATES, JUDGES, FILES } from "../lib/roles.ts";
 import { buildAdvocatePrompt, runTribunal, type CallModel, type TribunalEvent } from "../lib/tribunal.ts";
+import { JUDGE_SCHEMA } from "../lib/validate.ts";
+
+const validJudge = JSON.stringify({
+  verdict: "JUSTIFIED",
+  main_principle: "p",
+  reasons: ["r1", "r2"],
+  strongest_objection: { objection: "o", answer: "a" },
+  doubt: "d",
+});
 
 const loadPrompt = (file: string) => readFile(path.join(process.cwd(), "prompts", file), "utf-8");
 
@@ -55,7 +64,8 @@ test("each advocate prompt holds its own profile and no other profile", async ()
 test("runTribunal calls each advocate once, with only its own profile", async () => {
   const profiles = await Promise.all(ADVOCATES.map((r) => loadPrompt(r.profile)));
   const calls: string[] = [];
-  const callModel: CallModel = async ({ system }) => {
+  const callModel: CallModel = async ({ system, jsonSchema }) => {
+    if (jsonSchema === JUDGE_SCHEMA) return { ok: true, text: validJudge }; // phase 2, tested in judges.test.ts
     const i = profiles.findIndex((p) => system.includes(ownText(p)));
     assert.ok(i >= 0, "advocate call without a known profile");
     const others = profiles.filter((p, j) => j !== i && system.includes(ownText(p)));

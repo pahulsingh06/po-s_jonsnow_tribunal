@@ -1,22 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { ADVOCATES, type AdvocateId, type RoleId } from "@/lib/roles";
+import { ADVOCATES, JUDGES, type AdvocateId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
 import type { Advocate } from "@/lib/validate";
 
-type Status = "waiting" | "running" | "done" | "failed";
+type Status = "waiting" | "running" | "done" | "failed" | "not_run";
 type RoleState = { status: Status; data?: unknown; reason?: string };
 type States = Record<RoleId, RoleState>;
 
-const ALL_ROLES: readonly { id: RoleId; name: string }[] = [...ADVOCATES];
+const ALL_ROLES: readonly { id: RoleId; name: string }[] = [...ADVOCATES, ...JUDGES];
 
 function initialStates(): States {
   return Object.fromEntries(ALL_ROLES.map((r) => [r.id, { status: "waiting" }])) as States;
 }
 
 function StatusChip({ name, status }: { name: string; status: Status }) {
-  const label = status === "running" ? "running…" : status;
+  const label = status === "running" ? "running…" : status === "not_run" ? "not run" : status;
   return (
     <span className={`chip chip-${status}`}>
       {name}: {label}
@@ -85,7 +85,7 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
     else if (event.type === "result") {
       const r = event.result;
       if (r.status === "done") setRole(event.role, { status: "done", data: r.data });
-      else setRole(event.role, { status: "failed", reason: r.reason });
+      else setRole(event.role, { status: r.status, reason: r.reason });
     } else if (event.type === "error") setError(event.message);
   }
 

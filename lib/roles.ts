@@ -22,4 +22,9 @@ export type RoleId = AdvocateId | JudgeId;
 export const FILES = {
   evidenceRules: "evidence-rules.md",
   advocateFormat: "output/advocate-json.md",
+  judgeFormat: "output/judge-json.md",
+  judgeInput: "judge-input.md",
 } as const;
+
+/** Shown in every judge box when the judges are skipped (SPEC §5.4). */
+export const NOT_RUN_REASON = "Not run: an advocate failed.";
