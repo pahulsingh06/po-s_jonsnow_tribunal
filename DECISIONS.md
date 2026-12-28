@@ -430,3 +430,30 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 
 **Open issues:**
 - The docs don't say outright that `"fluid"` in `vercel.json` overrides the dashboard toggle. Their precedence table ranks `vercel.json` above the dashboard, but only for settings such as `maxDuration` and region. To be sure, check after the next deployment that Fluid compute shows as on under Project → Settings → Functions.
+
+## 2026-12-29 · User updates: .env.example, deny rules, switch to OpenRouter; first OpenRouter run
+
+**Asked:** The user updated `.env.example` and `.claude/settings.json` and switched `.env.local` to OpenRouter. Record this, including the first OpenRouter test result, then commit and push.
+
+**Done (by the user):**
+- `.env.example` now lists the five variables with empty values (`LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`), as given in the previous entry. The agent did not open the file; `git diff --stat` shows +4/−1 lines, consistent with going from 2 lines to 5. The pre-commit check scans it when staged.
+- `.claude/settings.json` deny rules now cover:
+  - `Read(./**/.env*)`, which closes the nested `.env*.local` gap reported earlier
+  - `cat`, `head`, `tail`, `grep`, `less`, `more` and `type` on any `*.env*` path, plus `printenv` and `env`
+  - `Read(./.env)` and `Read(./.env.*)` are kept
+- `.env.local` switched to `LLM_PROVIDER=openrouter` with an OpenRouter key and model. The agent did not open it.
+
+**Done (by the agent):** the agent's own end-of-step check for staged env files now uses a git pathspec instead of piping file names to `grep`, so it stays clear of the new `grep *.env*` deny rule. It still never reads env file contents.
+
+**First OpenRouter test result (2026-12-29, local production server, real OpenRouter call):**
+- All 4 advocates went running at 0.4 s and all came back **FAILED at 1.0 s: "Model not found (404)"**. The 3 judges were correctly `not_run` ("Not run: an advocate failed.").
+- The server log showed only `[llm] openrouter request failed: 404 (attempts: 1)` and `[tribunal] <role> failed`, one pair per advocate. That means no retry on a 404, as designed, and no key, prompt or provider text.
+- So the request reached OpenRouter and was refused with 404. Because provider error text is deliberately never read (see "Key security is structural"), the exact cause isn't visible to the app. There are two likely causes:
+  1. `OPENROUTER_MODEL` isn't a valid OpenRouter model ID (it must be copied exactly, e.g. `vendor/model-name` or `vendor/model-name:free`), or
+  2. the model is valid but none of its endpoints supports `response_format`. With `provider.require_parameters: true`, OpenRouter then answers 404 ("no endpoints found") instead of ignoring the JSON request.
+
+**Checked:** `npm run build` and `npm test` pass.
+
+**Open issues:**
+- OpenRouter doesn't work yet. Next: check the model ID against OpenRouter's public model list, and whether that model lists structured outputs or `response_format` among its supported parameters. The model ID isn't secret, but it lives in `.env.local`, so the user supplies it.
+- The fixed reason "Model not found (404)" is accurate for Gemini but too narrow for OpenRouter, where a 404 can also mean "no endpoint supports these parameters". Changing that wording is left for the user to decide.
