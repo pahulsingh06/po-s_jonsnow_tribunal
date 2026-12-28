@@ -300,3 +300,51 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 - CLAUDE.md (approved in the plan): the Stack line and rule 1 mention both providers, and rule 1 says the variables are read in `lib/secrets.ts` only.
 
 **Checked:** `npm run build` and `npm test` pass. No code changed in this step; the code follows in the next commits.
+
+## 2026-12-29 · Structural key security (measures in place)
+
+**Asked:** Make key safety structural: keys read in one server-only module, one `redact()`, only results and FAILED reasons to the browser, status-code-only logs, a check of the agent's deny rules, a pre-commit secret check, and tests with fake keys on every error path plus a scan of the browser bundle.
+
+**Done:**
+- **a. One reader of the keys:**
+  - `lib/secrets.ts` (`import "server-only"`) is the only file that reads `process.env`. It exports `providerName()` (`LLM_PROVIDER`, default `gemini`), `configProblem()` (names variables, never values), `providerConfig()` and `redact()`.
+  - The Gemini code moved from `lib/llm.ts` to `lib/gemini.ts`, which receives the key as an argument. `lib/llm.ts` passes it from `secrets.ts` to the provider.
+- **b. One `redact()`:** it removes the values of `GEMINI_API_KEY` and `OPENROUTER_API_KEY`, plus anything shaped like `AIza…`, `sk-or-v1-…`, `sk-…` or `Bearer …`. All log lines (`lib/llm-core.ts`) and all browser-bound reasons and errors (the route's `safeEvent`) go through it.
+- **c. What reaches the browser:**
+  - `lib/retry.ts` no longer carries provider error text at all: a failed attempt keeps only its HTTP status. `describeFailure()` turns that into a fixed reason: "API key rejected (401)", "Model not found (404)", "Rate limit reached (429) after 3 attempts", "Provider overloaded (503) after 3 attempts", "Provider server error (5xx)", "Could not reach the provider", "Timed out after 60 s", "Empty reply from the model".
+  - The route sends only results and `{ status, reason }` for failures. An exception becomes the fixed "Server error: the run could not be completed."
+  - The judge validator now quotes at most 40 characters of a wrong verdict.
+  - The page loses Google's own wording ("high demand"), as accepted in the plan.
+- **d. Logs:** `[llm] gemini 503, retry 1 in 2 s`, `[llm] gemini request failed: 404 (attempts: 1)`, `[tribunal] jon failed`. Status codes, roles and attempt numbers only, never prompts, replies, headers or keys.
+- **e. `.claude/settings.json` deny rules (checked, not edited):**
+  - `Read(./.env)` and `Read(./.env.*)` cover every `.env*` file in the project root, including `.env.local`, `.env.development.local` and `.env.production.local`.
+  - `Read(./**/.env.local)` covers `.env.local` in subfolders.
+  - **Gap:** a nested `.env.development.local` or `.env.production.local` (e.g. `sub/.env.production.local`) is not covered. Adding `Read(./**/.env*.local)` would close it.
+  - **Gap:** `Bash(cat .env*)` and `Bash(cat ./.env*)` stop only `cat`. Other shell commands (`head`, `tail`, `grep`, `type`, `less`) and scripts are not blocked.
+  - Side effect: `Read(./.env.*)` also blocks `.env.example`, which holds no secrets. That is why the agent can't write it.
+  - Also during this step, a one-off scan of all tracked files run by the agent read `.env.example` through a script. It printed only "no findings", never the contents, and the agent now leaves `.env` files out of its own scans.
+- **f. Pre-commit check:**
+  - `.githooks/pre-commit` runs `scripts/check-secrets.mjs`. It blocks staged `.env*` files other than `.env.example` (never reading them), and files with a line that looks like a Google, OpenRouter or `sk-` key, a Bearer token, or `…API_KEY/SECRET/TOKEN/PASSWORD = <20+ chars>`. It reports the file, line and kind only.
+  - `"prepare": "node scripts/install-hooks.mjs"` sets `core.hooksPath=.githooks` on `npm install`, and does nothing where there is no `.git` (Vercel).
+- **g. Tests:**
+  - `npm test` now runs `node --conditions=react-server --test …`, so server-only modules load outside Next.
+  - `tests/key-safety.test.ts`, with fake keys and a stubbed `fetch` that echoes the key back in the URL, headers, error bodies and exceptions:
+    - for the Gemini provider: 401, 403, 400, 404, 429, 503, 500, timeout, network error and empty reply each give the exact fixed reason, with no key in the reason or any log line, and no prompt or header in the logs
+    - the same error paths through the real API route: no key, no provider text, no request details in the stream, and failures carry only `status` and `reason`
+    - bad JSON through the route fails validation with no key
+    - missing or unknown provider settings name variables only, and the unknown value isn't echoed
+    - `redact()` removes both keys and key shapes
+    - only `lib/secrets.ts` contains `process.env`; the key modules start with `import "server-only"`; no client file imports them
+    - the test also checks the stub actually saw the fake key, so it can't pass vacuously
+  - `tests/bundle.test.ts`: after `npm run build`, nothing in `.next/static` contains `API_KEY`, a provider variable name, or a key-shaped value. Skipped if there is no build.
+  - `tests/check-secrets.test.ts`: env-file names, key shapes found by line without echoing the value, no false alarms on normal text such as `GEMINI_API_KEY=`, `process.env…`, sha512 integrity strings, fake test keys and `.env.example`; hook installed.
+  - Timeouts and retry waits are shortened only through `setTimingForTests()`. The SPEC values (60 s; 2 s, 5 s) remain the defaults.
+
+**Checked:**
+- `npm run build` succeeds. `npm test`: 31/31 pass, including the bundle scan on the fresh build.
+- Hook, live: staging a file with a fake Google-shaped key → "Commit blocked … tmp-hook-check.ts:1: looks like a Google API key", without the value. Staging a dummy `tmpcheck/.env.production` → blocked. Both were unstaged and deleted afterwards.
+- Real Gemini run after the refactor (production server): all 7 roles done in 15.7 s, nothing logged.
+
+**Open issues:**
+- The deny-rule gaps above are for the user to decide on. The agent does not edit `.claude/settings.json`.
+- The hook runs only where `core.hooksPath` is set (`npm install` does it). `git commit --no-verify` skips it; that is git's design.

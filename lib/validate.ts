@@ -142,7 +142,8 @@ export function validateJudge(text: string): RoleResult<Judge> {
   if (!("verdict" in obj)) return failed('Missing field "verdict"');
   const verdict = obj.verdict;
   if (typeof verdict !== "string" || !(VERDICTS as readonly string[]).includes(verdict)) {
-    return failed(`"verdict" must be exactly JUSTIFIED or NOT JUSTIFIED, got ${JSON.stringify(verdict)}`);
+    const shown = JSON.stringify(verdict) ?? String(verdict);
+    return failed(`"verdict" must be exactly JUSTIFIED or NOT JUSTIFIED, got ${shown.length > 40 ? shown.slice(0, 40) + "…" : shown}`);
   }
 
   for (const field of ["main_principle", "doubt"] as const) {

@@ -1,11 +1,8 @@
 // Checks the retry policy in lib/retry.ts (SPEC §6: retry 503/429 up to 2 times).
 // Fake attempts and a fake sleep, so no LLM calls and no real waiting.
 // Run: npm test   (or: node tests/retry.test.ts)
-import { describeApiError, withRetry, type Attempt } from "../lib/retry.ts";
+import { describeFailure, withRetry, type Attempt } from "../lib/retry.ts";
 
-const OVERLOADED = JSON.stringify({
-  error: { code: 503, message: "This model is currently experiencing high demand.", status: "UNAVAILABLE" },
-});
 
 /** Build an attempt function that returns the given results in order. */
 function script(results: Array<Attempt<string>>) {
@@ -13,7 +10,7 @@ function script(results: Array<Attempt<string>>) {
   return async () => results[Math.min(i++, results.length - 1)];
 }
 const ok = (value = "{}"): Attempt<string> => ({ ok: true, value });
-const err = (status: number | undefined, message = "boom"): Attempt<string> => ({ ok: false, status, message });
+const err = (status: number | undefined): Attempt<string> => ({ ok: false, status });
 
 let failures = 0;
 function check(name: string, cond: boolean, detail = "") {
@@ -53,7 +50,7 @@ async function run(results: Array<Attempt<string>>, signal?: AbortSignal) {
   check("onRetry reports each retry", seen.join() === "429/1/2000,503/2/5000", seen.join());
 }
 {
-  const { outcome, slept } = await run([err(503, OVERLOADED), err(503, OVERLOADED), err(503, OVERLOADED), ok()]);
+  const { outcome, slept } = await run([err(503), err(503), err(503), ok()]);
   check(
     "503 three times: fails after 3 attempts, never a 4th",
     !outcome.ok && outcome.attempts === 3 && slept.length === 2,
@@ -61,7 +58,7 @@ async function run(results: Array<Attempt<string>>, signal?: AbortSignal) {
   );
   check(
     "  reason is readable",
-    !outcome.ok && outcome.reason === "Gemini is overloaded (503 UNAVAILABLE) after 3 attempts: This model is currently experiencing high demand.",
+    !outcome.ok && outcome.reason === "Provider overloaded (503) after 3 attempts",
   );
 }
 for (const status of [400, 403, 404, 500]) {
@@ -69,7 +66,7 @@ for (const status of [400, 403, 404, 500]) {
   check(`${status}: no retry`, !outcome.ok && outcome.attempts === 1 && slept.length === 0, outcome.ok ? "" : outcome.reason);
 }
 {
-  const { outcome } = await run([err(undefined, "fetch failed"), ok()]);
+  const { outcome } = await run([err(undefined), ok()]);
   check("network error (no status): no retry", !outcome.ok && outcome.attempts === 1, outcome.ok ? "" : outcome.reason);
 }
 {
@@ -84,12 +81,11 @@ for (const status of [400, 403, 404, 500]) {
   );
   check("timeout during the wait: no further attempt", !outcome.ok && outcome.aborted && calls === 1);
 }
-check(
-  "429 reason",
-  describeApiError(429, JSON.stringify({ error: { message: "Quota exceeded.", status: "RESOURCE_EXHAUSTED" } }), 3) ===
-    "Gemini rate limit reached (429 RESOURCE_EXHAUSTED) after 3 attempts: Quota exceeded.",
-);
-check("plain-text error kept as is", describeApiError(404, "not found") === "API error (404): not found");
+check("429 reason", describeFailure(429, 3) === "Rate limit reached (429) after 3 attempts");
+check("401 reason", describeFailure(401) === "API key rejected (401)");
+check("404 reason", describeFailure(404) === "Model not found (404)");
+check("no status reason", describeFailure(undefined) === "Could not reach the provider");
+check("other 5xx reason", describeFailure(502) === "Provider server error (502)");
 
 console.log(failures ? `\n${failures} failed` : "\nall passed");
 process.exit(failures ? 1 : 0);

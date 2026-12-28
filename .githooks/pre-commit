@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits that stage .env files or things that look like API keys.
+exec node scripts/check-secrets.mjs
