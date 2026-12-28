@@ -3,7 +3,9 @@ import { readPrompt } from "@/lib/prompts";
 import { runTribunal, type TribunalEvent } from "@/lib/tribunal";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+// A full run is 2 phases (advocates, then judges) of up to 60 s each, plus overhead.
+// Vercel Hobby allows up to 300 s with Fluid compute (on by default); see DECISIONS.md.
+export const maxDuration = 150;
 
 /**
  * POST { chargeSheet } → a stream of NDJSON events (one JSON object per line):

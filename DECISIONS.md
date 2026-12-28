@@ -244,3 +244,24 @@
 - `npm test`: 17/17 pass. `npm run build`: succeeds.
 - The built client bundle contains the exact note text, and the built CSS contains the 3-column grid.
 - No new live Gemini run in this step: the API didn't change since step 4's two complete 7-role runs. The agent has no browser, so the visual check is for the user (listed in the final report).
+
+## 2026-12-28 · Step 6: Vercel duration, README, summary of tonight
+
+**Asked:** A full run is 2 phases of up to 60 s each, so raise the route's `maxDuration` to fit. Check what the Vercel Hobby plan allows. Update the README status line and add a final entry for tonight.
+
+**Done:**
+- Vercel limits, from Vercel's docs ("Configuring maximum duration", updated 2026-12-16, and "Functions limitations", updated 2026-12-11):
+  - Hobby with Fluid compute: default **300 s**, maximum **300 s**. Fluid compute is enabled by default for new projects.
+  - The limit includes the time spent streaming the response. A function that runs over gets a 504 `FUNCTION_INVOCATION_TIMEOUT`.
+  - The docs give no Hobby figure with Fluid compute switched off, and don't say whether a too-large `maxDuration` is capped or rejected.
+- `app/api/tribunal/route.ts`: `maxDuration = 150`. The worst case is 60 s for the advocates (the timeout covers all retries) + 60 s for the judges + reading the prompt files, about 2 minutes, with headroom. This is well under the 300 s Hobby maximum.
+- `README.md`: the status line now describes the full Tribunal, the typical 20–30 s run, and what an overloaded free tier looks like (FAILED advocate, judges "Not run", run again). "How it is built" now mentions `lib/tribunal.ts` and the live status stream.
+
+**Checked:** `npm test`: 17/17 pass. `npm run build`: succeeds.
+
+**Tonight in summary (steps 1–6, one commit each):** new deadline (SPEC §9); 4 advocates in parallel with live status chips; judge format and validator; 3 judges in parallel only after all 4 advocates succeed, with no judge ever seeing another's ruling (tested with marker replies); 3 separate verdict boxes with the "not combined" note; `maxDuration` 150 s. Two live 7-role runs completed in 21 s and 29 s. Other live runs showed FAILED advocates (503 overload, a 129-word closing) and the judges correctly "Not run".
+
+**Open issues:**
+- **Free-tier overload:** about 4 of 20 live advocate calls tonight failed with a 503 even after 2 retries, and any one advocate failure skips the judges. Options for the user to decide: longer waits between retries (still within 60 s, no SPEC change), or a less busy model in `GEMINI_MODEL`.
+- **Vercel setting:** confirm Fluid compute is on for this project (Vercel → Project → Settings → Functions). Without it, Hobby may cap the function well below 150 s, and a full run could end in a 504.
+- **Not checked by the agent:** the page in a real browser (layout of the 3 boxes, stacking on a narrow screen). The user is checking this.
