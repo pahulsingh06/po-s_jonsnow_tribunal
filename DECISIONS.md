@@ -409,3 +409,24 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 **Open issues:**
 - `.env.example` still has only the two Gemini lines until the user updates it.
 - To use OpenRouter on the live app, `LLM_PROVIDER`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` must also be set in Vercel → Project → Settings → Environment Variables, followed by a redeploy.
+
+## 2026-12-29 · Fluid compute turned on in vercel.json
+
+**Asked:** Make sure Fluid compute is on for this project via `vercel.json` (`"fluid": true`), so the 150 s `maxDuration` works on the Hobby plan.
+
+**Done:**
+- New `vercel.json`, the project's only Vercel config file:
+  ```json
+  {
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "fluid": true
+  }
+  ```
+  This is the snippet from Vercel's Fluid compute docs (updated 2026-11-19). The project configuration docs list `fluid` as "Enable fluid compute for functions". `$schema` is optional and only gives editors validation.
+- The comment next to `maxDuration` in the route now points to `vercel.json`.
+- Why it matters: with Fluid compute, Hobby allows a default and maximum function duration of 300 s. The route needs up to 150 s (two phases of up to 60 s). Fluid compute has been on by default for new projects since 2025-04-23, but the project setting now lives in the repository instead of depending on the dashboard toggle.
+
+**Checked:** `vercel.json` is valid JSON. `npm run build` and `npm test` pass.
+
+**Open issues:**
+- The docs don't say outright that `"fluid"` in `vercel.json` overrides the dashboard toggle. Their precedence table ranks `vercel.json` above the dashboard, but only for settings such as `maxDuration` and region. To be sure, check after the next deployment that Fluid compute shows as on under Project → Settings → Functions.

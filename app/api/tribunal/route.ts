@@ -6,7 +6,7 @@ import { runTribunal, type TribunalEvent } from "../../../lib/tribunal.ts";
 
 export const runtime = "nodejs";
 // A full run is 2 phases (advocates, then judges) of up to 60 s each, plus overhead.
-// Vercel Hobby allows up to 300 s with Fluid compute (on by default); see DECISIONS.md.
+// Vercel Hobby allows up to 300 s with Fluid compute, turned on in vercel.json; see DECISIONS.md.
 export const maxDuration = 150;
 
 /**
