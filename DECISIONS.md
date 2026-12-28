@@ -225,3 +225,22 @@
 
 **Open issues:**
 - In one run Judge A's `main_principle` was a book title ("Groundwork of the Metaphysics of Morals") rather than a principle. It passes validation because SPEC §6 only requires the field to be non-empty. It isn't corrected, since profiles and replies aren't rewritten.
+
+## 2026-12-28 · Step 5: verdict display
+
+**Asked:** Show the 3 verdicts in 3 separate boxes side by side (one per judge, never one shared box). Each box has the judge's name, the verdict in large type, then the main principle, reasons, strongest objection and doubt. A failed judge shows its own red FAILED box. Under the boxes: "The verdicts are separate and are not combined. The final judgment is yours." The boxes may stack on narrow screens but stay separate.
+
+**Done:**
+- `app/VerdictBox.tsx`: one `<article class="verdict-box">` per judge. It never sees or counts the other judges' verdicts. Four states:
+  - **done:** name, the verdict in 1.9 rem bold type, then main principle, reasons (numbered), strongest objection (objection and answer), doubt
+  - **failed:** its own red box with the name, FAILED and the reason
+  - **not run:** its own grey box with the name and "Not run: an advocate failed."
+  - **waiting / running…:** a grey placeholder box, so each judge's box is visible as soon as phase 2 starts
+- `app/TribunalRunner.tsx`: a "Verdicts" section with the 3 boxes in a `.verdicts` grid (`repeat(3, 1fr)`), and the note in exactly the SPEC wording underneath. There is no tally, majority or combined verdict anywhere.
+- `app/globals.css`: below 900 px the grid becomes one column, so the boxes stack but stay 3 boxes with their own borders. JUSTIFIED is shown in dark green and NOT JUSTIFIED in dark red.
+- Fixed in the same step: `.verdict-box` came after `.failed-card` in the CSS and would have turned a failed judge's red box white. A `.verdict-box.failed-card` rule now keeps it red.
+
+**Checked:**
+- `npm test`: 17/17 pass. `npm run build`: succeeds.
+- The built client bundle contains the exact note text, and the built CSS contains the 3-column grid.
+- No new live Gemini run in this step: the API didn't change since step 4's two complete 7-role runs. The agent has no browser, so the visual check is for the user (listed in the final report).

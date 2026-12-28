@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ADVOCATES, JUDGES, type AdvocateId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
-import type { Advocate } from "@/lib/validate";
+import type { Advocate, Judge } from "@/lib/validate";
+import VerdictBox from "./VerdictBox";
 
 type Status = "waiting" | "running" | "done" | "failed" | "not_run";
 type RoleState = { status: Status; data?: unknown; reason?: string };
@@ -141,6 +142,7 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
   }
 
   const anyArgument = ADVOCATES.some((r) => ["done", "failed"].includes(states[r.id].status));
+  const judgesStarted = JUDGES.some((r) => states[r.id].status !== "waiting");
 
   return (
     <>
@@ -192,6 +194,29 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
               <AdvocateSlot id="greyworm" states={states} />
             </div>
           </div>
+        </section>
+      )}
+
+      {judgesStarted && (
+        <section>
+          <h2>Verdicts</h2>
+          <div className="verdicts">
+            {JUDGES.map((r) => {
+              const s = states[r.id];
+              return (
+                <VerdictBox
+                  key={r.id}
+                  name={r.name}
+                  status={s.status}
+                  data={s.data as Judge | undefined}
+                  reason={s.reason}
+                />
+              );
+            })}
+          </div>
+          <p className="verdict-note">
+            The verdicts are separate and are not combined. The final judgment is yours.
+          </p>
         </section>
       )}
     </>

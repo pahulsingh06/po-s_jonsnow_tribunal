@@ -188,3 +188,81 @@ button:disabled {
   background: #eee;
   color: #666;
 }
+
+/* Verdicts: 3 separate boxes side by side; they stack on narrow screens but stay separate. */
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .verdicts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.verdict-box {
+  background: #fff;
+  border: 1px solid #e2e0da;
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.verdict-box h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.verdict-box h4 {
+  margin: 1rem 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.verdict-box ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.verdict-box p {
+  margin: 0 0 0.6rem;
+}
+
+.verdict {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.verdict-justified {
+  color: #1b5e20;
+}
+
+.verdict-not-justified {
+  color: #7a1c1c;
+}
+
+.not-run-box,
+.pending-box {
+  background: #f1f0ec;
+  color: #555;
+}
+
+.not-run-label {
+  font-weight: 700;
+}
+
+.verdict-note {
+  margin: 1rem 0 0;
+  font-style: italic;
+  color: #444;
+}
+
+/* A failed judge keeps its own red box (must come after .verdict-box). */
+.verdict-box.failed-card {
+  border: 2px solid #d93025;
+  background: #fdecea;
+  color: #a50e0e;
+}
