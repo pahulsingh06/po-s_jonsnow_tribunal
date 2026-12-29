@@ -689,3 +689,18 @@ The words were agreed with the user. Using different models was a deliberate des
 **Done:** the same sentence is now in "Method and limits" on the Behind the Verdicts tab, so visitors see it too.
 
 **Checked:** `npm run build` and `npm test` (43/43) pass. The built page contains the sentence.
+
+## 2026-12-29 · Tighter closing instruction for the advocates
+
+**Asked:** Cut the "closing is too long" failures. The user had a run where an advocate failed and so the judges were "Not run". Earlier today one advocate failed with "closing is 135 words; the limit is 120". Tighten the closing instruction in `prompts/output/advocate-json.md`, keep the profiles unchanged, and keep the 120-word check strict.
+
+**Done:**
+- The template value for `closing` is now "at most 120 words; aim for about 100".
+- An added line says the 120-word limit is hard, that a longer closing makes the whole reply fail, and to aim for about 100 words in one short paragraph.
+- The advocate profiles and the validator are unchanged: a closing of more than 120 words still fails (SPEC §6).
+
+**Checked:**
+- `npm run build` and `npm test` (43/43) pass.
+- Live, with 2 full runs on the local server (judge models given on the command line as before), all 7 roles succeeded both times. The 8 closings were 91–108 words: Jon 102/96, Tyrion 108/95, Daenerys 104/105, Grey Worm 91/98.
+
+**Open issues:** free-tier 503s can still fail an advocate (3 of 6 full runs earlier today), and the only fix is to run again. A "Try again" button for a failed advocate was suggested but not asked for.
