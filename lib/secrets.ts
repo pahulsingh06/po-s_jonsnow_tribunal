@@ -5,8 +5,17 @@ import "server-only";
 
 export type GeminiConfig = { apiKey: string; model: string };
 
+/** Which model a call uses: the advocates share GEMINI_MODEL; each judge has its own. */
+export type ModelSlot = "advocates" | "judgeA" | "judgeB" | "judgeC";
+
 const KEY_VAR = "GEMINI_API_KEY";
 const MODEL_VAR = "GEMINI_MODEL";
+const MODEL_VARS: Record<ModelSlot, string> = {
+  advocates: MODEL_VAR,
+  judgeA: "GEMINI_MODEL_JUDGE_A",
+  judgeB: "GEMINI_MODEL_JUDGE_B",
+  judgeC: "GEMINI_MODEL_JUDGE_C",
+};
 
 /**
  * Why the server can't run, or null if it can. Names variables only, never values,
@@ -17,10 +26,24 @@ export function configProblem(): string | null {
   return missing.length ? `Server is missing ${missing.join(" and ")}` : null;
 }
 
-/** The Gemini key and model. Server code only; never log or return it. */
-export function geminiConfig(): GeminiConfig | null {
-  if (configProblem()) return null;
-  return { apiKey: process.env[KEY_VAR]!.trim(), model: process.env[MODEL_VAR]!.trim() };
+/**
+ * Why one model slot can't run, or null. A judge without its own model variable
+ * fails on its own with this message; it never borrows another model.
+ */
+export function slotProblem(slot: ModelSlot): string | null {
+  const missing = [KEY_VAR, MODEL_VARS[slot]].filter((name) => !process.env[name]?.trim());
+  return missing.length ? `Server is missing ${missing.join(" and ")}` : null;
+}
+
+/** The model ID for a slot (not secret: it is shown on each card), or null if unset. */
+export function modelFor(slot: ModelSlot): string | null {
+  return process.env[MODEL_VARS[slot]]?.trim() || null;
+}
+
+/** The Gemini key and the slot's model. Server code only; never log or return the key. */
+export function geminiConfig(slot: ModelSlot = "advocates"): GeminiConfig | null {
+  if (slotProblem(slot)) return null;
+  return { apiKey: process.env[KEY_VAR]!.trim(), model: modelFor(slot)! };
 }
 
 // Shapes of real keys, removed even if they aren't the configured one.

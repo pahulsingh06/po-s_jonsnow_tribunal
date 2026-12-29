@@ -21,14 +21,20 @@ import {
   type RoleResult,
 } from "./validate.ts";
 
-export type ModelReply = { ok: true; text: string } | { ok: false; reason: string };
-export type CallModel = (req: { system: string; input: string; jsonSchema: unknown }) => Promise<ModelReply>;
+export type ModelReply = ({ ok: true; text: string } | { ok: false; reason: string }) & { model?: string };
+/** `slot` picks the model: the advocates share one, each judge has its own (SPEC §3). */
+export type CallModel = (req: {
+  system: string;
+  input: string;
+  jsonSchema: unknown;
+  slot: "advocates" | JudgeId;
+}) => Promise<ModelReply>;
 export type LoadPrompt = (file: string) => Promise<string>;
 
 /** One line of the NDJSON stream the API route sends to the page. */
 export type TribunalEvent =
   | { type: "status"; role: RoleId; status: "running" }
-  | { type: "result"; role: RoleId; result: RoleResult<unknown> }
+  | { type: "result"; role: RoleId; result: RoleResult<unknown>; model?: string }
   | { type: "error"; message: string }
   | { type: "end" };
 
@@ -75,15 +81,52 @@ export function buildJudgePrompt(
   };
 }
 
+export type Answer<T> = { result: RoleResult<T>; model?: string };
+
 async function ask<T>(
   prompt: Prompt,
   jsonSchema: unknown,
+  slot: "advocates" | JudgeId,
   validate: (text: string) => RoleResult<T>,
   callModel: CallModel,
-): Promise<RoleResult<T>> {
-  const reply = await callModel({ ...prompt, jsonSchema });
-  if (!reply.ok) return { status: "failed", reason: reply.reason };
-  return validate(reply.text);
+): Promise<Answer<T>> {
+  const reply = await callModel({ ...prompt, jsonSchema, slot });
+  if (!reply.ok) return { result: { status: "failed", reason: reply.reason }, model: reply.model };
+  return { result: validate(reply.text), model: reply.model };
+}
+
+/** The shared prompt files every run needs. */
+async function loadShared(loadPrompt: LoadPrompt) {
+  const [evidenceRules, advocateFormat, judgeFormat, judgeInput] = await Promise.all([
+    loadPrompt(FILES.evidenceRules),
+    loadPrompt(FILES.advocateFormat),
+    loadPrompt(FILES.judgeFormat),
+    loadPrompt(FILES.judgeInput),
+  ]);
+  return { evidenceRules, advocateFormat, judgeFormat, judgeInput };
+}
+
+/**
+ * One judge on its own: its profile, the charge sheet and the 4 arguments only.
+ * Used by the full run, by "Try again" on a failed judge, and by the analysis script.
+ */
+export async function runJudge(opts: {
+  judge: JudgeId;
+  chargeSheet: string;
+  advocates: Record<AdvocateId, Advocate>;
+  callModel: CallModel;
+  loadPrompt: LoadPrompt;
+}): Promise<Answer<Judge>> {
+  const role = JUDGES.find((r) => r.id === opts.judge);
+  if (!role) throw new Error("Unknown judge");
+  const shared = await loadShared(opts.loadPrompt);
+  const profile = await opts.loadPrompt(role.profile);
+  const prompt = buildJudgePrompt(
+    { evidenceRules: shared.evidenceRules, profile, outputFormat: shared.judgeFormat, inputTemplate: shared.judgeInput },
+    opts.chargeSheet,
+    opts.advocates,
+  );
+  return ask(prompt, JUDGE_SCHEMA, role.id, validateJudge, opts.callModel);
 }
 
 export async function runTribunal(opts: {
@@ -97,12 +140,7 @@ export async function runTribunal(opts: {
 }> {
   const { chargeSheet, callModel, loadPrompt, emit } = opts;
 
-  const [evidenceRules, advocateFormat, judgeFormat, judgeInput] = await Promise.all([
-    loadPrompt(FILES.evidenceRules),
-    loadPrompt(FILES.advocateFormat),
-    loadPrompt(FILES.judgeFormat),
-    loadPrompt(FILES.judgeInput),
-  ]);
+  const { evidenceRules, advocateFormat } = await loadShared(loadPrompt);
 
   // Phase 1: the 4 advocates, in parallel. Each sees only its own profile.
   const advocateEntries = await Promise.all(
@@ -110,8 +148,8 @@ export async function runTribunal(opts: {
       const profile = await loadPrompt(role.profile);
       const prompt = buildAdvocatePrompt({ evidenceRules, profile, outputFormat: advocateFormat }, chargeSheet);
       emit({ type: "status", role: role.id, status: "running" });
-      const result = await ask(prompt, ADVOCATE_SCHEMA, validateAdvocate, callModel);
-      emit({ type: "result", role: role.id, result });
+      const { result, model } = await ask(prompt, ADVOCATE_SCHEMA, "advocates", validateAdvocate, callModel);
+      emit({ type: "result", role: role.id, result, model });
       return [role.id, result] as const;
     }),
   );
@@ -132,19 +170,13 @@ export async function runTribunal(opts: {
     return { advocates, judges };
   }
 
-  // Phase 2: the 3 judges, in parallel. Each prompt is built before any judge
-  // replies, from its own profile and the 4 arguments only.
+  // Phase 2: the 3 judges, in parallel. Each prompt is built from its own profile
+  // and the 4 arguments only, and each judge uses its own model.
   const judgeEntries = await Promise.all(
     JUDGES.map(async (role) => {
-      const profile = await loadPrompt(role.profile);
-      const prompt = buildJudgePrompt(
-        { evidenceRules, profile, outputFormat: judgeFormat, inputTemplate: judgeInput },
-        chargeSheet,
-        arguments4,
-      );
       emit({ type: "status", role: role.id, status: "running" });
-      const result = await ask(prompt, JUDGE_SCHEMA, validateJudge, callModel);
-      emit({ type: "result", role: role.id, result });
+      const { result, model } = await runJudge({ judge: role.id, chargeSheet, advocates: arguments4, callModel, loadPrompt });
+      emit({ type: "result", role: role.id, result, model });
       return [role.id, result] as const;
     }),
   );

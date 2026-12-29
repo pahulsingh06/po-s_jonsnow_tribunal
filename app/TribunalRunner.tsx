@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ADVOCATES, JUDGES, type AdvocateId, type RoleId } from "@/lib/roles";
+import { ADVOCATES, JUDGES, type AdvocateId, type JudgeId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
 import type { Advocate, Judge } from "@/lib/validate";
 import VerdictBox from "./VerdictBox";
 
 type Status = "waiting" | "running" | "done" | "failed" | "not_run";
-type RoleState = { status: Status; data?: unknown; reason?: string };
+type RoleState = { status: Status; data?: unknown; reason?: string; model?: string };
 type States = Record<RoleId, RoleState>;
 
 const ALL_ROLES: readonly { id: RoleId; name: string }[] = [...ADVOCATES, ...JUDGES];
@@ -37,10 +37,11 @@ function FailedCard({ name, reason }: { name: string; reason: string }) {
   );
 }
 
-function AdvocateCard({ name, side, data }: { name: string; side: string; data: Advocate }) {
+function AdvocateCard({ name, side, data, model }: { name: string; side: string; data: Advocate; model?: string }) {
   return (
     <div className="card advocate-card">
       <p className="side">{side}</p>
+      {model && <p className="model-tag">Model: {model}</p>}
       <h3>{name}</h3>
       <p className="position">{data.position}</p>
       <h4>Argument</h4>
@@ -67,7 +68,7 @@ function AdvocateCard({ name, side, data }: { name: string; side: string; data: 
 function AdvocateSlot({ id, states }: { id: AdvocateId; states: States }) {
   const role = ADVOCATES.find((r) => r.id === id)!;
   const s = states[id];
-  if (s.status === "done") return <AdvocateCard name={role.name} side={role.side} data={s.data as Advocate} />;
+  if (s.status === "done") return <AdvocateCard name={role.name} side={role.side} data={s.data as Advocate} model={s.model} />;
   if (s.status === "failed") return <FailedCard name={role.name} reason={s.reason ?? ""} />;
   return null;
 }
@@ -77,6 +78,8 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [states, setStates] = useState<States>(initialStates);
+  // The charge sheet the last run used, so "Try again" judges the same case.
+  const [ranWith, setRanWith] = useState(initialChargeSheet);
 
   const empty = chargeSheet.trim().length === 0;
   const setRole = (id: RoleId, next: RoleState) => setStates((prev) => ({ ...prev, [id]: next }));
@@ -85,12 +88,48 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
     if (event.type === "status") setRole(event.role, { status: "running" });
     else if (event.type === "result") {
       const r = event.result;
-      if (r.status === "done") setRole(event.role, { status: "done", data: r.data });
-      else setRole(event.role, { status: r.status, reason: r.reason });
+      if (r.status === "done") setRole(event.role, { status: "done", data: r.data, model: event.model });
+      else setRole(event.role, { status: r.status, reason: r.reason, model: event.model });
     } else if (event.type === "error") setError(event.message);
   }
 
+  /** The 4 arguments from this run, or null if any advocate did not succeed. */
+  function currentArguments(): Record<AdvocateId, Advocate> | null {
+    const out = {} as Record<AdvocateId, Advocate>;
+    for (const r of ADVOCATES) {
+      const s = states[r.id];
+      if (s.status !== "done") return null;
+      out[r.id] = s.data as Advocate;
+    }
+    return out;
+  }
+
+  /** "Try again" on one failed judge: reruns that judge alone on the same 4 arguments. */
+  async function retryJudge(id: JudgeId) {
+    const advocates = currentArguments();
+    if (!advocates) return;
+    setRole(id, { status: "running" });
+    try {
+      const res = await fetch("/api/tribunal/judge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chargeSheet: ranWith, judge: id, advocates }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.result) {
+        setRole(id, { status: "failed", reason: body?.error ?? `Request failed (HTTP ${res.status})` });
+        return;
+      }
+      const r = body.result;
+      if (r.status === "done") setRole(id, { status: "done", data: r.data, model: body.model });
+      else setRole(id, { status: "failed", reason: r.reason, model: body.model });
+    } catch {
+      setRole(id, { status: "failed", reason: "Could not reach the server. Check your connection and try again." });
+    }
+  }
+
   async function run() {
+    setRanWith(chargeSheet);
     setRunning(true);
     setError(null);
     setStates(initialStates());
@@ -210,6 +249,8 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
                   status={s.status}
                   data={s.data as Judge | undefined}
                   reason={s.reason}
+                  model={s.model}
+                  onRetry={s.status === "failed" && !running && currentArguments() ? () => retryJudge(r.id) : undefined}
                 />
               );
             })}

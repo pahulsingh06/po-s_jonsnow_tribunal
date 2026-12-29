@@ -266,3 +266,14 @@ button:disabled {
   background: #fdecea;
   color: #a50e0e;
 }
+
+/* Model ID on each card, and "Try again" on a failed judge */
+.model-tag {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0.1rem 0 0.4rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.retry-button {
+  margin-top: 0.5rem;
+}

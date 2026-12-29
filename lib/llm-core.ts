@@ -1,12 +1,12 @@
 import "server-only";
 import { RETRY_DELAYS_MS, withRetry, type Attempt } from "./retry.ts";
-import { redact } from "./secrets.ts";
+import { redact, type ModelSlot } from "./secrets.ts";
 
 // The call policy shared by every provider (SPEC §6): 60 s timeout covering all
 // attempts, retry on 429/503 only, and fixed failure reasons. Providers only
 // implement one request; they never build reasons or log on their own.
 
-export type LlmRequest = { system: string; input: string; jsonSchema?: unknown };
+export type LlmRequest = { system: string; input: string; jsonSchema?: unknown; slot?: ModelSlot };
 export type LlmResult = { ok: true; text: string } | { ok: false; reason: string; status?: number };
 export type ProviderReply = { text?: string; finish?: string };
 export type ProviderAttempt = (signal: AbortSignal) => Promise<Attempt<ProviderReply>>;

@@ -2,6 +2,7 @@
 import { callModel, configProblem } from "../../../lib/llm.ts";
 import { readPrompt } from "../../../lib/prompts.ts";
 import { redact } from "../../../lib/secrets.ts";
+import { safeModel } from "../../../lib/safe-model.ts";
 import { runTribunal, type TribunalEvent } from "../../../lib/tribunal.ts";
 
 export const runtime = "nodejs";
@@ -14,8 +15,11 @@ export const maxDuration = 150;
  * server, and every reason goes through redact().
  */
 function safeEvent(event: TribunalEvent): TribunalEvent {
-  if (event.type === "result" && event.result.status !== "done") {
-    return { ...event, result: { status: event.result.status, reason: redact(event.result.reason) } };
+  if (event.type === "result") {
+    const model = safeModel(event.model);
+    const result =
+      event.result.status === "done" ? event.result : { status: event.result.status, reason: redact(event.result.reason) };
+    return { type: "result", role: event.role, result, ...(model ? { model } : {}) };
   }
   if (event.type === "error") return { type: "error", message: redact(event.message) };
   return event;

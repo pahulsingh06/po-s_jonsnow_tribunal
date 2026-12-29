@@ -492,3 +492,27 @@ GEMINI_MODEL_JUDGE_C=
 **Checked:** `npm test` passes (31 tests). `grep -i openrouter` over `lib/`, `app/`, `tests/`, `scripts/` and the config files finds nothing.
 
 **Open issues:** older commits still contain the OpenRouter code. Removing it from history would need a history rewrite and force-push. The user has allowed a force-push for this case only. What a rewrite can and cannot remove is being confirmed with the user before anything is rewritten.
+
+## 2026-12-29 · A different Gemini model for each judge, and "Try again" on a failed judge
+
+**Asked:** Use a different Gemini model for each judge. A judge without its model should fail with a clear message and offer "Try again".
+
+**Done:**
+- `lib/secrets.ts`: model slots. The advocates share `GEMINI_MODEL`, and the judges read `GEMINI_MODEL_JUDGE_A`, `GEMINI_MODEL_JUDGE_B` and `GEMINI_MODEL_JUDGE_C`. `slotProblem()` names a missing variable. A judge never falls back to another model, because that would quietly make two judges the same model.
+- `lib/llm.ts` picks the model by slot and returns the model ID with the result. `lib/tribunal.ts` passes each call's slot and adds `model` to every `result` event. It also has a new `runJudge()` that runs one judge on its own (its profile, the charge sheet and the 4 arguments only). The full run, "Try again" and the analysis script all use it.
+- New route `app/api/tribunal/judge`: "Try again" for one judge. The 4 arguments come back from the browser, so each one is validated again exactly like a model reply, and there is no field for another judge's ruling. The model ID only leaves the server if it looks like a model ID (`lib/safe-model.ts`).
+- Page: every card shows "Model: …". A failed judge box has a **Try again** button, which appears once all 4 arguments exist and no run is in progress.
+- SPEC §3 (Models), §5.5 (Try again) and §7 (missing judge model).
+
+**Why it matters (course, Session 9: "different models, not different runs"):** three prompts on one model share that model's blind spots, so their disagreement is weaker evidence. All three models are still Gemini, though: this is less independent than using different vendors, and the analysis tab says so.
+
+**Suggested models** (free tier, listed as stable on Google's models page on 2026-12-29; to be checked live):
+- `GEMINI_MODEL_JUDGE_A=gemini-3.8-flash`
+- `GEMINI_MODEL_JUDGE_B=gemini-3.6-flash`
+- `GEMINI_MODEL_JUDGE_C=gemini-3.1-flash-lite`
+
+The advocates keep `GEMINI_MODEL`. `gemini-2.5-flash` and `gemini-2.5-pro` are deprecated and now route to other models, so they are not used.
+
+**Checked:** new `tests/judge-models.test.ts` (fake key, stubbed fetch). The advocates call `GEMINI_MODEL` and each judge calls only its own model, which shows on its result. A missing judge variable fails only that judge, with "Server is missing GEMINI_MODEL_JUDGE_B", and no other model is called. "Try again" calls only that judge's model. Bad arguments and unknown judges are refused. `npm test`: 36/36 pass. `tsc --noEmit` is clean.
+
+**Open issues:** the three judge models haven't been tried live yet. They need the user to add the three variables to `.env.local` and Vercel.

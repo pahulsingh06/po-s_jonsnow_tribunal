@@ -5,6 +5,9 @@ type Props = {
   status: "waiting" | "running" | "done" | "failed" | "not_run";
   data?: Judge;
   reason?: string;
+  model?: string;
+  /** Shown as a "Try again" button on a failed judge when the 4 arguments are available. */
+  onRetry?: () => void;
 };
 
 /**
@@ -12,13 +15,20 @@ type Props = {
  * a verdict, a red FAILED box, a grey "Not run" box, or a "running…" box.
  * Nothing here looks at, counts or combines the other judges' verdicts.
  */
-export default function VerdictBox({ name, status, data, reason }: Props) {
+export default function VerdictBox({ name, status, data, reason, model, onRetry }: Props) {
+  const modelTag = model ? <p className="model-tag">Model: {model}</p> : null;
   if (status === "failed") {
     return (
       <article className="verdict-box failed-card" aria-label={`${name}: failed`}>
         <h3>{name}</h3>
+        {modelTag}
         <p className="failed-label">FAILED</p>
         <p>{reason}</p>
+        {onRetry && (
+          <button type="button" className="retry-button" onClick={onRetry}>
+            Try again
+          </button>
+        )}
       </article>
     );
   }
@@ -42,6 +52,7 @@ export default function VerdictBox({ name, status, data, reason }: Props) {
   return (
     <article className="verdict-box" aria-label={`${name}: ${data.verdict}`}>
       <h3>{name}</h3>
+      {modelTag}
       <p className={`verdict ${cls}`}>{data.verdict}</p>
       <h4>Main principle</h4>
       <p>{data.main_principle}</p>

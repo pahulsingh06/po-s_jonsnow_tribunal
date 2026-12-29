@@ -23,6 +23,7 @@ Out of scope:
 |---|---|
 | Framework | Next.js (App Router, TypeScript): front end and back end in one project |
 | LLM | Google Gemini API, free tier, through `@google/genai`. Called only from the server. Key in `GEMINI_API_KEY`; the advocates' model in `GEMINI_MODEL` (ID copied from Google AI Studio) |
+| Models | The 4 advocates share `GEMINI_MODEL`. Each judge has its **own** model: `GEMINI_MODEL_JUDGE_A`, `GEMINI_MODEL_JUDGE_B`, `GEMINI_MODEL_JUDGE_C`, set to three different Gemini models, so the judges' disagreement doesn't come from one model's blind spots. Every card shows the model that produced it. A judge whose variable is missing fails with "Server is missing GEMINI_MODEL_JUDGE_X"; it never borrows another model |
 | Secrets | All keys and model IDs live in `.env.local` (and in Vercel's environment variables), which is never committed |
 | Hosting | Vercel |
 
@@ -51,7 +52,8 @@ Shared files:
 2. **Advocates:** all 4 run in parallel. Each sees only its own profile, the evidence rules and the charge sheet. No advocate sees another advocate's argument.
 3. When all 4 advocates have succeeded, the **judges** run: all 3 in parallel. Each sees its own profile, the evidence rules, the charge sheet and all 4 arguments. **No judge ever sees another judge's ruling.**
 4. If any advocate fails, the judges do not run. Their boxes show "Not run: an advocate failed."
-5. The page shows the results.
+5. **Try again:** a failed judge's box has a **Try again** button. It reruns that judge alone, on the same 4 arguments and charge sheet. Like every judge call, it sees no other judge's ruling.
+6. The page shows the results.
 
 ## 6. Required outputs (JSON)
 
@@ -114,6 +116,7 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 - Slow: each running role shows "running…". The full run may take about a minute.
 - Failed: a red card that says FAILED, names the role, and gives the reason.
 - Missing key or model: a clear error at the top of the page that names the variable, e.g. "Server is missing GEMINI_API_KEY".
+- Missing judge model: only that judge fails, with "Server is missing GEMINI_MODEL_JUDGE_A" (or B, C) and a **Try again** button.
 
 ## 8. Definition of done
 
