@@ -5,7 +5,7 @@ The Tribunal: a Next.js web app that runs 4 AI advocates and 3 AI judges on a ch
 
 ## Stack
 - Next.js (App Router), TypeScript, plain CSS or Tailwind. Keep dependencies minimal.
-- LLM chosen by `LLM_PROVIDER` (`gemini` by default, or `openrouter`), called **only on the server** (an API route). Gemini via the official `@google/genai` package; OpenRouter via its HTTP API.
+- LLM: Google Gemini, called **only on the server** (an API route), via the official `@google/genai` package.
 - Deploy target: Vercel.
 
 ## Folder layout
@@ -16,7 +16,7 @@ The Tribunal: a Next.js web app that runs 4 AI advocates and 3 AI judges on a ch
 - `DECISIONS.md`: the audit trail
 
 ## Rules
-1. **Never open, read, print or log `.env.local` or the API key**, and don't ask the user for it. Never hard-code or commit secrets. The key may only be read in server code via `process.env`, and must never reach the browser or the logs. Read `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from the environment, in `lib/secrets.ts` only. `.env.local` must be in `.gitignore`. Keep a `.env.example` with empty values.
+1. **Never open, read, print or log `.env.local` or the API key**, and don't ask the user for it. Never hard-code or commit secrets. The key may only be read in server code via `process.env`, and must never reach the browser or the logs. Read `GEMINI_API_KEY` and the `GEMINI_MODEL*` variables from the environment, in `lib/secrets.ts` only. `.env.local` must be in `.gitignore`. Keep a `.env.example` with empty values.
 2. Each of the 7 roles is a **separate** API call. A judge's prompt must never contain another judge's output.
 3. Ask the model for JSON only, and validate every reply against the rules in SPEC.md §6. On any failure, return a FAILED result with a reason. **Never invent a default or placeholder answer.**
 4. Copy the profile text from the asset pack faithfully. Don't rewrite or "improve" the profiles.

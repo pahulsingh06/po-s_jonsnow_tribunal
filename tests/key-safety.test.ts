@@ -10,10 +10,9 @@ import path from "node:path";
 // Fake keys: distinctive, but deliberately not shaped like real keys (so the
 // pre-commit secret check doesn't flag this file).
 const FAKE_GEMINI = "FAKE.gemini.key.7f3a9c";
-const FAKE_OPENROUTER = "FAKE.openrouter.key.41d2e8";
-const FAKES = [FAKE_GEMINI, FAKE_OPENROUTER];
+const FAKES = [FAKE_GEMINI];
 
-const ENV_NAMES = ["LLM_PROVIDER", "GEMINI_API_KEY", "GEMINI_MODEL", "OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
+const ENV_NAMES = ["GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_MODEL_JUDGE_A", "GEMINI_MODEL_JUDGE_B", "GEMINI_MODEL_JUDGE_C"];
 const savedEnv: Record<string, string | undefined> = {};
 const realFetch = globalThis.fetch;
 
@@ -32,7 +31,7 @@ function restoreConsole() {
 }
 
 // ---- a fetch stub that echoes the key back in every error ----------------------
-type Scenario = "ok" | "badjson" | "empty" | "error200" | 400 | 401 | 403 | 404 | 429 | 500 | 503 | "timeout" | "network";
+type Scenario = "ok" | "badjson" | "empty" | 400 | 401 | 403 | 404 | 429 | 500 | 503 | "timeout" | "network";
 let scenario: Scenario = "ok";
 let keysSeenInRequests = 0;
 
@@ -45,15 +44,11 @@ function keyFrom(input: RequestInfo | URL, init?: RequestInit): string {
 function geminiBody(text: string) {
   return { candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] };
 }
-function openrouterBody(text: string) {
-  return { choices: [{ message: { role: "assistant", content: text }, finish_reason: "stop" }] };
-}
 
 const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const sent = keyFrom(input, init);
   if (FAKES.some((k) => sent.includes(k))) keysSeenInRequests++;
-  const isOpenRouter = sent.includes("openrouter");
-  const leak = `key=${FAKE_GEMINI} auth=Bearer ${FAKE_OPENROUTER} request=${sent}`;
+  const leak = `key=${FAKE_GEMINI} auth=Bearer ${FAKE_GEMINI} request=${sent}`;
   const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 
   if (scenario === "timeout") {
@@ -68,13 +63,8 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<
       headers: { "Content-Type": "application/json", "x-echo": leak },
     });
   }
-  if (scenario === "error200") {
-    // OpenRouter can report an error inside a 200 response (docs: api-reference/errors).
-    const err = { error: { code: 503, message: `Error for ${leak}`, metadata: { headers: leak } } };
-    return new Response(JSON.stringify(err), { status: 200, headers: { "Content-Type": "application/json" } });
-  }
   const text = scenario === "badjson" ? `not json, but here is ${leak}` : scenario === "empty" ? "" : "{}";
-  const body = isOpenRouter ? openrouterBody(text) : geminiBody(text);
+  const body = geminiBody(text);
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 };
 
@@ -113,13 +103,13 @@ after(() => {
   }
 });
 
-function useProvider(provider: "gemini" | "openrouter" | undefined) {
+function useGemini() {
   for (const name of ENV_NAMES) delete process.env[name];
-  if (provider) process.env.LLM_PROVIDER = provider;
   process.env.GEMINI_API_KEY = FAKE_GEMINI;
   process.env.GEMINI_MODEL = "fake-gemini-model";
-  process.env.OPENROUTER_API_KEY = FAKE_OPENROUTER;
-  process.env.OPENROUTER_MODEL = "fake/openrouter-model";
+  process.env.GEMINI_MODEL_JUDGE_A = "fake-judge-a-model";
+  process.env.GEMINI_MODEL_JUDGE_B = "fake-judge-b-model";
+  process.env.GEMINI_MODEL_JUDGE_C = "fake-judge-c-model";
 }
 
 beforeEach(() => {
@@ -140,18 +130,11 @@ const ERROR_PATHS: Array<{ scenario: Scenario; reason: RegExp }> = [
   { scenario: "network", reason: /^Could not reach the provider$/ },
   { scenario: "empty", reason: /^Empty reply from the model/ },
 ];
-// OpenRouter only: an error object inside an HTTP 200 body is still a failure (and retried if 503).
-const OPENROUTER_ONLY: Array<{ scenario: Scenario; reason: RegExp }> = [
-  { scenario: "error200", reason: /^Provider overloaded \(503\) after 3 attempts$/ },
-];
-const pathsFor = (provider: string) => (provider === "openrouter" ? [...ERROR_PATHS, ...OPENROUTER_ONLY] : ERROR_PATHS);
+const pathsFor = (_provider: string) => ERROR_PATHS;
 
-// Both providers go through every error path.
-export const PROVIDERS_UNDER_TEST: Array<"gemini" | "openrouter"> = ["gemini", "openrouter"];
-
-for (const provider of PROVIDERS_UNDER_TEST) {
+for (const provider of ["gemini"]) {
   test(`${provider}: every error path gives a fixed reason with no key, and logs carry no key`, async () => {
-    useProvider(provider);
+    useGemini();
     captureConsole();
     try {
       for (const path of pathsFor(provider)) {
@@ -176,7 +159,7 @@ for (const provider of PROVIDERS_UNDER_TEST) {
   });
 
   test(`${provider}: bad JSON from the model fails validation through the route, with no key in the stream`, async () => {
-    useProvider(provider);
+    useGemini();
     scenario = "badjson";
     const body = await runRoute();
     assert.ok(body.includes('"Reply is not valid JSON"'), body.slice(0, 300));
@@ -184,7 +167,7 @@ for (const provider of PROVIDERS_UNDER_TEST) {
   });
 
   test(`${provider}: the API route stream has no key and no provider text on every error path`, async () => {
-    useProvider(provider);
+    useGemini();
     captureConsole();
     try {
       for (const path of pathsFor(provider)) {
@@ -220,8 +203,8 @@ async function runRoute(): Promise<string> {
   return await res.text();
 }
 
-test("missing or unknown provider settings: the error names variables, never values", async () => {
-  useProvider("gemini");
+test("missing settings: the error names variables, never values", async () => {
+  useGemini();
   delete process.env.GEMINI_MODEL;
   let res = await m.route.POST(new Request("http://x/api/tribunal", { method: "POST", body: "{}" }));
   let text = await res.text();
@@ -229,33 +212,23 @@ test("missing or unknown provider settings: the error names variables, never val
   assert.equal(JSON.parse(text).error, "Server is missing GEMINI_MODEL");
   assertNoKey("missing-model error", text);
 
-  useProvider("openrouter");
-  delete process.env.OPENROUTER_API_KEY;
+  useGemini();
+  delete process.env.GEMINI_API_KEY;
   res = await m.route.POST(new Request("http://x/api/tribunal", { method: "POST", body: "{}" }));
   text = await res.text();
-  assert.equal(JSON.parse(text).error, "Server is missing OPENROUTER_API_KEY");
-  assertNoKey("missing-key error", text);
-
-  useProvider("gemini");
-  process.env.LLM_PROVIDER = "claude-please";
-  res = await m.route.POST(new Request("http://x/api/tribunal", { method: "POST", body: "{}" }));
-  text = await res.text();
-  assert.match(JSON.parse(text).error, /unknown LLM_PROVIDER/);
-  assert.ok(!text.includes("claude-please"), "the unknown value itself is not echoed");
+  assert.equal(JSON.parse(text).error, "Server is missing GEMINI_API_KEY");
 });
 
-test("redact() removes both configured keys and anything shaped like a key", () => {
-  useProvider("gemini");
+test("redact() removes the configured key and anything shaped like a key", () => {
+  useGemini();
   const { redact } = m.secrets;
   const googleShaped = "AIza" + "B".repeat(35);
-  const openrouterShaped = "sk-or-v1-" + "a".repeat(64);
-  const out = redact(
-    `a ${FAKE_GEMINI} b ${FAKE_OPENROUTER} c ${googleShaped} d ${openrouterShaped} e Authorization: Bearer xyz.123`,
-  );
-  for (const s of [FAKE_GEMINI, FAKE_OPENROUTER, googleShaped, openrouterShaped, "xyz.123"]) {
+  const skShaped = "sk-" + "a".repeat(64);
+  const out = redact(`a ${FAKE_GEMINI} b ${googleShaped} c ${skShaped} d Authorization: Bearer xyz.123`);
+  for (const s of [FAKE_GEMINI, googleShaped, skShaped, "xyz.123"]) {
     assert.ok(!out.includes(s), `redact left ${s.slice(0, 12)}…`);
   }
-  assert.ok(out.startsWith("a [redacted] b [redacted] c [redacted] d [redacted]"));
+  assert.ok(out.startsWith("a [redacted] b [redacted] c [redacted] d"));
 });
 
 // ---- structure ------------------------------------------------------------------
@@ -279,7 +252,7 @@ test("only lib/secrets.ts reads process.env (app/ and lib/)", async () => {
 });
 
 test("modules that handle keys are server-only", async () => {
-  for (const file of ["lib/secrets.ts", "lib/llm.ts", "lib/llm-core.ts", "lib/gemini.ts", "lib/openrouter.ts"]) {
+  for (const file of ["lib/secrets.ts", "lib/llm.ts", "lib/llm-core.ts", "lib/gemini.ts"]) {
     const first = (await readFile(file, "utf-8")).split(/\r?\n/).find((l) => l.trim() && !l.startsWith("//"));
     assert.equal(first, 'import "server-only";', `${file} must start with import "server-only"`);
   }
@@ -289,6 +262,6 @@ test("client code never imports the key modules", async () => {
   for (const file of await sourceFiles("app")) {
     const text = await readFile(file, "utf-8");
     if (!text.includes('"use client"')) continue;
-    assert.ok(!/lib\/(secrets|llm|llm-core|gemini|openrouter)/.test(text), `${file} imports a key module`);
+    assert.ok(!/lib\/(secrets|llm|llm-core|gemini)/.test(text), `${file} imports a key module`);
   }
 });

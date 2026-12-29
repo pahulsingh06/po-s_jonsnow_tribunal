@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { checkFiles, findSecrets, isBlockedEnvFile } from "../scripts/check-secrets.mjs";
 
 const google = "AIza" + "Q".repeat(35);
-const openrouter = "sk-or-v1-" + "0123456789abcdef".repeat(4);
+const skHex = "sk-" + "0123456789abcdef".repeat(4);
 const skKey = "sk-" + "Abc123".repeat(6);
 
 test("blocks every .env file except .env.example", () => {
@@ -20,7 +20,7 @@ test("blocks every .env file except .env.example", () => {
 });
 
 test("finds key-shaped values and reports the line, never the value", () => {
-  const text = ["const a = 1;", `const k = "${google}";`, `x ${openrouter}`, `y ${skKey}`, "GEMINI_API_KEY=" + "z".repeat(30)].join("\n");
+  const text = ["const a = 1;", `const k = "${google}";`, `x ${skHex}`, `y ${skKey}`, "GEMINI_API_KEY=" + "z".repeat(30)].join("\n");
   const findings = findSecrets(text);
   assert.deepEqual(
     findings.map((f: { line: number }) => f.line),
@@ -28,14 +28,14 @@ test("finds key-shaped values and reports the line, never the value", () => {
   );
   const problems: string[] = checkFiles([{ file: "lib/x.ts", content: text }]);
   for (const p of problems) {
-    for (const secret of [google, openrouter, skKey]) assert.ok(!p.includes(secret), "a problem message shows the secret");
+    for (const secret of [google, skHex, skKey]) assert.ok(!p.includes(secret), "a problem message shows the secret");
   }
 });
 
 test("does not flag normal project text", () => {
   const ok = [
     "GEMINI_API_KEY=",
-    "OPENROUTER_API_KEY=",
+    "GEMINI_MODEL=",
     'const apiKey = process.env.GEMINI_API_KEY;',
     '"integrity": "sha512-AIzaQ+/abc"',
     "The fake key FAKE.gemini.key.7f3a9c is used in tests.",

@@ -12,9 +12,8 @@ const STATIC_DIR = path.join(process.cwd(), ".next", "static");
 const FORBIDDEN: Array<{ name: string; re: RegExp }> = [
   { name: "an API_KEY name", re: /API_KEY/ },
   { name: "a Google key", re: /AIza[0-9A-Za-z_-]{35}/ },
-  { name: "an OpenRouter key", re: /sk-or-v1-[0-9a-f]{64}/ },
   { name: "an sk- key", re: /sk-[A-Za-z0-9_-]{32,}/ },
-  { name: "an OPENROUTER/GEMINI variable name", re: /(GEMINI|OPENROUTER)_(API_KEY|MODEL)|LLM_PROVIDER/ },
+  { name: "a GEMINI variable name", re: /GEMINI_(API_KEY|MODEL)/ },
 ];
 
 async function files(dir: string): Promise<string[]> {

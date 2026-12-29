@@ -28,7 +28,6 @@ export function describeFailure(status: number | undefined, attempts = 1): strin
   let text: string;
   if (status === 401 || status === 403) text = "API key rejected";
   else if (status === 400) text = "Request rejected by the provider";
-  else if (status === 402) text = "Provider account has no credit";
   else if (status === 404) text = "Model not found";
   else if (status === 408) text = "Provider timed out";
   else if (status === 429) text = "Rate limit reached";

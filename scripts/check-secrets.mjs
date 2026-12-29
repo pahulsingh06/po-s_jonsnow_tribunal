@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 /** Patterns for real-looking keys. The lookbehind avoids matches inside long base64 strings. */
 export const SECRET_PATTERNS = [
   { name: "Google API key", re: /(?<![A-Za-z0-9+/_-])AIza[0-9A-Za-z_-]{35}/ },
-  { name: "OpenRouter API key", re: /sk-or-v1-[0-9a-f]{64}/ },
   { name: "sk- style API key", re: /(?<![A-Za-z0-9_-])sk-(?:proj-|ant-)?[A-Za-z0-9_-]{32,}/ },
   { name: "Bearer token", re: /Bearer\s+[A-Za-z0-9._~+/-]{24,}/ },
   {

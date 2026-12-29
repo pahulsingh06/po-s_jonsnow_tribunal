@@ -457,3 +457,38 @@ Telling a model or agent not to print the API keys is not enough, because a mode
 **Open issues:**
 - OpenRouter doesn't work yet. Next: check the model ID against OpenRouter's public model list, and whether that model lists structured outputs or `response_format` among its supported parameters. The model ID isn't secret, but it lives in `.env.local`, so the user supplies it.
 - The fixed reason "Model not found (404)" is accurate for Gemini but too narrow for OpenRouter, where a 404 can also mean "no endpoint supports these parameters". Changing that wording is left for the user to decide.
+
+## 2026-12-29 · OpenRouter did not work: removed from the code, back to Gemini only
+
+**Asked:** The user could not get OpenRouter working, so the app goes back to the user's Gemini key. Record why OpenRouter failed, keep the earlier OpenRouter entries as history, and remove OpenRouter completely from the code. The user removed the OpenRouter settings from `.env.local` themselves.
+
+**Why OpenRouter did not work:**
+- **Locally, with several models.** Every run failed before any advocate produced an argument. All 4 advocates came back FAILED within about a second with "Model not found (404)", and the judges were then "Not run". The user tried more than one OpenRouter model and got the same result each time, so a single mistyped model ID does not explain it. The most likely cause is in how the app called OpenRouter: it required structured JSON output (`response_format` with a JSON schema) and set `provider.require_parameters: true`, so that OpenRouter would never quietly fall back to free text. When none of a model's providers supports every requested parameter, OpenRouter answers 404 ("no endpoints found") rather than running the request. The SPEC needs JSON-only replies, so dropping that requirement was not an option.
+- **On Vercel: "API key rejected (401)".** On the deployed app, all 4 advocates failed with 401. OpenRouter refused the key stored in Vercel's environment variables, even though the local key had passed authentication (it got as far as the 404). The likely cause is the Vercel copy of the key, for example extra characters, the wrong environment (Preview instead of Production), or no redeploy after setting it. It was never fixed because the user chose Gemini instead.
+- **Why the exact cause can't be confirmed:** by design the app never reads or logs provider error text (see "Key security is structural"). The only evidence is the status codes: 404 locally and 401 on Vercel.
+- **Decision:** the user falls back to their Gemini key, which completed full runs both locally and on Vercel. OpenRouter is removed so that there is no unused key path to maintain or secure.
+
+**Done:**
+- Deleted `lib/openrouter.ts` and `tests/provider-switch.test.ts`, and removed the `LLM_PROVIDER` switch. `lib/secrets.ts` now reads only `GEMINI_API_KEY` and `GEMINI_MODEL`, and `lib/llm.ts` always calls Gemini.
+- `lib/retry.ts`: removed the 402 "no credit" reason, which only OpenRouter used.
+- Secret checks: removed the OpenRouter-specific key pattern from `scripts/check-secrets.mjs` and `tests/bundle.test.ts`. OpenRouter-style keys are still caught by the general `sk-` pattern. The bundle test now looks for `GEMINI_API_KEY` and `GEMINI_MODEL` names.
+- `tests/key-safety.test.ts`: covers Gemini only. Every error path still has to give a fixed reason, with no key in any reason, stream or log line.
+- SPEC §3 and §7, CLAUDE.md (stack and rule 1) and README: Gemini only.
+- History scan: `git grep` over all 18 commits found no key-shaped text (Google `AIza…`, OpenRouter `sk-or-v1-…`, other `sk-…`) and no committed env file except `.env.example`. This command printed only file names and counts, never the matches.
+- `AGENTS.md` (written by `next dev`) is committed so the tree stays clean.
+
+**Kept as history:** the earlier OpenRouter entries above stay unchanged. They are the audit trail.
+
+**For the user:** update `.env.example` to:
+```
+GEMINI_API_KEY=
+GEMINI_MODEL=
+GEMINI_MODEL_JUDGE_A=
+GEMINI_MODEL_JUDGE_B=
+GEMINI_MODEL_JUDGE_C=
+```
+(the judge variables come from the next step). In Vercel, delete `LLM_PROVIDER`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`.
+
+**Checked:** `npm test` passes (31 tests). `grep -i openrouter` over `lib/`, `app/`, `tests/`, `scripts/` and the config files finds nothing.
+
+**Open issues:** older commits still contain the OpenRouter code. Removing it from history would need a history rewrite and force-push. The user has allowed a force-push for this case only. What a rewrite can and cannot remove is being confirmed with the user before anything is rewritten.
