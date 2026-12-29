@@ -765,3 +765,20 @@ Step 2 was done at 22:36, so this went ahead.
 - Once the quota resets (RPD resets at midnight Pacific time), rerun `npm run analysis -- --crossed` to fill the 9 cells.
 - Then consider 3 runs per cell. Teaching the script to reuse the saved arguments would save the 4 advocate calls.
 - If the rows stay uniform, the philosophy is what separates the judges. If the columns do, the model drives the verdicts.
+
+## 2026-12-29 · Judge A switched to gemini-3.1-flash-lite (helium quota used up)
+
+**Asked:** The user changed `GEMINI_MODEL_JUDGE_A` to `gemini-3.1-flash-lite` in `.env.local` and on Vercel, because `gemini-helium` hit its daily free-tier quota (429). Record this. No other changes.
+
+**Done (by the user):** `GEMINI_MODEL_JUDGE_A=gemini-3.1-flash-lite`. The agent did not open `.env.local`.
+
+**What this means:**
+- **Judge A and Judge C now share a model tonight** (`gemini-3.1-flash-lite`). Judge B stays on `gemini-3.5-flash-lite`. Live runs now differ between A and C only by profile, not by model.
+- **The "Behind the Verdicts" results were made with `gemini-helium` for Judge A.** This covers the stability, bias and fact-citation report in `analysis/report.json`, generated 2026-12-29 16:29 UTC. The tab shows the model each report used, so it still says `gemini-helium` for Judge A. That is correct for that report, but no longer the model the live Judge A uses. Judge A's citation padding (citing every fact) was measured on `gemini-helium` and may not hold on the new model.
+- The model on each live verdict card comes from the server, so live rulings show `gemini-3.1-flash-lite` for Judge A.
+
+**Checked:** only DECISIONS.md changed. No code, SPEC or report change, as asked.
+
+**Open issues:**
+- SPEC §3 says the three judge models are set to three different Gemini models. Tonight that is true for two of the three. Switch Judge A back to `gemini-helium` (or another free model) once its quota resets at midnight Pacific time, or update SPEC §3 if the shared model stays.
+- The planned profile × model grid run would also make clear how much of Judge A's behaviour came from the model.
