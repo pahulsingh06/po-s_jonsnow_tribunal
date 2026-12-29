@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ADVOCATES, JUDGES, type AdvocateId, type JudgeId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
 import type { Advocate, Judge } from "@/lib/validate";
+import { extractFacts } from "@/lib/facts";
 import VerdictBox from "./VerdictBox";
 
 type Status = "waiting" | "running" | "done" | "failed" | "not_run";
@@ -180,6 +181,7 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
     }
   }
 
+  const facts = extractFacts(ranWith);
   const anyArgument = ADVOCATES.some((r) => ["done", "failed"].includes(states[r.id].status));
   const judgesStarted = JUDGES.some((r) => states[r.id].status !== "waiting");
 
@@ -250,6 +252,7 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
                   data={s.data as Judge | undefined}
                   reason={s.reason}
                   model={s.model}
+                  facts={facts}
                   onRetry={s.status === "failed" && !running && currentArguments() ? () => retryJudge(r.id) : undefined}
                 />
               );

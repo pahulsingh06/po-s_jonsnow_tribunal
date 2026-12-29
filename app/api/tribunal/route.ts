@@ -3,6 +3,7 @@ import { callModel, configProblem } from "../../../lib/llm.ts";
 import { readPrompt } from "../../../lib/prompts.ts";
 import { redact } from "../../../lib/secrets.ts";
 import { safeModel } from "../../../lib/safe-model.ts";
+import { extractFacts, NO_FACTS_ERROR } from "../../../lib/facts.ts";
 import { runTribunal, type TribunalEvent } from "../../../lib/tribunal.ts";
 
 export const runtime = "nodejs";
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
   }
   if (typeof chargeSheet !== "string" || !chargeSheet.trim()) {
     return Response.json({ error: "Paste a charge sheet to begin." }, { status: 400 });
+  }
+  if (extractFacts(chargeSheet).length === 0) {
+    return Response.json({ error: NO_FACTS_ERROR }, { status: 400 });
   }
   const sheet = chargeSheet;
 

@@ -11,6 +11,7 @@ import {
   type JudgeId,
   type RoleId,
 } from "./roles.ts";
+import { bookTitles, extractFacts, NO_FACTS_ERROR, numberedFacts } from "./facts.ts";
 import {
   ADVOCATE_SCHEMA,
   JUDGE_SCHEMA,
@@ -61,7 +62,7 @@ export function buildJudgePrompt(
   chargeSheet: string,
   advocates: Record<AdvocateId, Advocate>,
 ): Prompt {
-  for (const slot of ["{{charge_sheet}}", "{{arguments}}"]) {
+  for (const slot of ["{{charge_sheet}}", "{{facts}}", "{{arguments}}"]) {
     if (!parts.inputTemplate.includes(slot)) throw new Error(`judge-input.md is missing ${slot}`);
   }
   const args = ADVOCATES.map((role) => ({
@@ -71,10 +72,11 @@ export function buildJudgePrompt(
   }));
   const values: Record<string, string> = {
     charge_sheet: chargeSheet.trim(),
+    facts: numberedFacts(extractFacts(chargeSheet)),
     arguments: JSON.stringify(args, null, 2),
   };
   // One pass, with a function, so text inside the charge sheet is never re-substituted.
-  const input = parts.inputTemplate.replace(/\{\{(charge_sheet|arguments)\}\}/g, (_, key: string) => values[key]);
+  const input = parts.inputTemplate.replace(/\{\{(charge_sheet|facts|arguments)\}\}/g, (_, key: string) => values[key]);
   return {
     system: [parts.evidenceRules, parts.profile, parts.outputFormat].join("\n\n"),
     input,
@@ -126,7 +128,10 @@ export async function runJudge(opts: {
     opts.chargeSheet,
     opts.advocates,
   );
-  return ask(prompt, JUDGE_SCHEMA, role.id, validateJudge, opts.callModel);
+  const facts = extractFacts(opts.chargeSheet);
+  if (facts.length === 0) return { result: { status: "failed", reason: NO_FACTS_ERROR } };
+  const check = { factIds: facts.map((f) => f.id), bookTitles: bookTitles(profile) };
+  return ask(prompt, JUDGE_SCHEMA, role.id, (text) => validateJudge(text, check), opts.callModel);
 }
 
 export async function runTribunal(opts: {

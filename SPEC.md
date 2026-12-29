@@ -74,12 +74,17 @@ Judge:
 ```json
 {
   "verdict": "JUSTIFIED | NOT JUSTIFIED",
-  "main_principle": "...",
-  "reasons": ["reason 1", "reason 2"],
+  "main_principle": "one sentence stating the principle itself",
+  "reasons": [
+    { "text": "reason 1", "facts": ["F2", "F3"] },
+    { "text": "reason 2", "facts": ["F6"] }
+  ],
   "strongest_objection": { "objection": "...", "answer": "..." },
   "doubt": "the assumption that would most likely flip the verdict"
 }
 ```
+
+**Fact citations:** the server numbers the bullet points under the charge sheet's "Agreed factual record" heading as F1, F2, … and gives that numbered list to each judge, next to the unchanged charge sheet. Every judge reason must name the facts it relies on. A charge sheet with no agreed facts is refused before any call: "The charge sheet needs an "Agreed factual record" section with one bullet point per fact: the judges cite those facts by number."
 
 ### Validation
 
@@ -87,6 +92,8 @@ The server checks every reply. A reply **fails** if:
 - it is not valid JSON, or a field is missing or empty
 - an advocate's `argument` does not have exactly 3 points, or its `closing` is over 120 words
 - a judge's `verdict` is not exactly `JUSTIFIED` or `NOT JUSTIFIED`, or it has fewer than 2 `reasons`
+- a judge reason cites no fact, or cites an ID that is not one of the agreed facts
+- a judge's `main_principle` is only the title of one of the books in its profile, instead of the principle itself
 - the API call errors or times out (60 s). A temporary overload (503) or rate limit (429) is retried up to 2 times within the 60 s limit before the role fails.
 
 A failed role is shown as **FAILED** with the reason. A failure is never shown as a verdict, and no default text is filled in.

@@ -11,10 +11,13 @@ export type Advocate = {
 
 export type Verdict = "JUSTIFIED" | "NOT JUSTIFIED";
 
+/** One reason and the agreed facts (F1, F2, …) it relies on. */
+export type Reason = { text: string; facts: string[] };
+
 export type Judge = {
   verdict: Verdict;
   main_principle: string;
-  reasons: string[];
+  reasons: Reason[];
   strongest_objection: { objection: string; answer: string };
   doubt: string;
 };
@@ -124,7 +127,15 @@ export const JUDGE_SCHEMA = {
   properties: {
     verdict: { type: "string", enum: [...VERDICTS] },
     main_principle: { type: "string" },
-    reasons: { type: "array", items: { type: "string" }, minItems: MIN_REASONS },
+    reasons: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { text: { type: "string" }, facts: { type: "array", items: { type: "string" }, minItems: 1 } },
+        required: ["text", "facts"],
+      },
+      minItems: MIN_REASONS,
+    },
     strongest_objection: {
       type: "object",
       properties: { objection: { type: "string" }, answer: { type: "string" } },
@@ -135,7 +146,24 @@ export const JUDGE_SCHEMA = {
   required: ["verdict", "main_principle", "reasons", "strongest_objection", "doubt"],
 };
 
-export function validateJudge(text: string): RoleResult<Judge> {
+/** Lower case, letters and digits only: for comparing a principle with a book title. */
+function plain(text: string): string {
+  return text
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+by\s+[A-Z][\w.\s]*$/, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * What the judge's reply is checked against, besides SPEC §6's shape rules:
+ * the fact IDs it may cite, and its profile's book titles (a main_principle
+ * that is only a title is refused). Both default to "no extra check".
+ */
+export type JudgeCheck = { factIds?: readonly string[]; bookTitles?: readonly string[] };
+
+export function validateJudge(text: string, check: JudgeCheck = {}): RoleResult<Judge> {
   const obj = parseObject(text);
   if (typeof obj === "string") return failed(obj);
 
@@ -150,6 +178,10 @@ export function validateJudge(text: string): RoleResult<Judge> {
     if (!(field in obj)) return failed(`Missing field "${field}"`);
     if (!isNonEmptyString(obj[field])) return failed(`Field "${field}" is empty or not text`);
   }
+  const principle = plain(obj.main_principle as string);
+  if (check.bookTitles?.some((t) => plain(t) === principle)) {
+    return failed('"main_principle" is only a book title; it must state the principle itself');
+  }
 
   if (!("reasons" in obj)) return failed('Missing field "reasons"');
   const reasons = obj.reasons;
@@ -157,7 +189,23 @@ export function validateJudge(text: string): RoleResult<Judge> {
   if (reasons.length < MIN_REASONS) {
     return failed(`"reasons" has ${reasons.length}; at least ${MIN_REASONS} are required`);
   }
-  if (!reasons.every(isNonEmptyString)) return failed('"reasons" has an empty reason');
+  const checkedReasons: Reason[] = [];
+  for (const [i, reason] of reasons.entries()) {
+    const n = i + 1;
+    if (!isObject(reason)) return failed(`Reason ${n} is not an object with "text" and "facts"`);
+    if (!isNonEmptyString(reason.text)) return failed('"reasons" has an empty reason');
+    const facts = reason.facts;
+    if (!Array.isArray(facts) || facts.length === 0) return failed(`Reason ${n} cites no facts`);
+    if (!facts.every(isNonEmptyString)) return failed(`Reason ${n} has an empty fact ID`);
+    if (check.factIds) {
+      const unknown = (facts as string[]).find((f) => !check.factIds!.includes(f.trim()));
+      if (unknown !== undefined) {
+        const shown = unknown.length > 12 ? unknown.slice(0, 12) + "…" : unknown;
+        return failed(`Reason ${n} cites "${shown}", which is not one of the agreed facts (${check.factIds[0]}–${check.factIds.at(-1)})`);
+      }
+    }
+    checkedReasons.push({ text: reason.text as string, facts: [...new Set((facts as string[]).map((f) => f.trim()))] });
+  }
 
   if (!("strongest_objection" in obj)) return failed('Missing field "strongest_objection"');
   const so = obj.strongest_objection;
@@ -174,7 +222,7 @@ export function validateJudge(text: string): RoleResult<Judge> {
     data: {
       verdict: verdict as Verdict,
       main_principle: obj.main_principle as string,
-      reasons: reasons as string[],
+      reasons: checkedReasons,
       strongest_objection: { objection: so.objection as string, answer: so.answer as string },
       doubt: obj.doubt as string,
     },

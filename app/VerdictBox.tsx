@@ -1,3 +1,4 @@
+import type { Fact } from "@/lib/facts";
 import type { Judge } from "@/lib/validate";
 
 type Props = {
@@ -6,6 +7,8 @@ type Props = {
   data?: Judge;
   reason?: string;
   model?: string;
+  /** The run's numbered agreed facts, so each cited ID can show its text on hover. */
+  facts?: Fact[];
   /** Shown as a "Try again" button on a failed judge when the 4 arguments are available. */
   onRetry?: () => void;
 };
@@ -15,7 +18,7 @@ type Props = {
  * a verdict, a red FAILED box, a grey "Not run" box, or a "running…" box.
  * Nothing here looks at, counts or combines the other judges' verdicts.
  */
-export default function VerdictBox({ name, status, data, reason, model, onRetry }: Props) {
+export default function VerdictBox({ name, status, data, reason, model, facts = [], onRetry }: Props) {
   const modelTag = model ? <p className="model-tag">Model: {model}</p> : null;
   if (status === "failed") {
     return (
@@ -59,7 +62,16 @@ export default function VerdictBox({ name, status, data, reason, model, onRetry 
       <h4>Reasons</h4>
       <ol>
         {data.reasons.map((r, i) => (
-          <li key={i}>{r}</li>
+          <li key={i}>
+            {r.text}{" "}
+            <span className="fact-cites">
+              {r.facts.map((id) => (
+                <abbr key={id} className="fact-chip" title={facts.find((f) => f.id === id)?.text ?? id}>
+                  {id}
+                </abbr>
+              ))}
+            </span>
+          </li>
         ))}
       </ol>
       <h4>Strongest objection</h4>

@@ -9,7 +9,10 @@ import { validateJudge, JUDGE_SCHEMA } from "../lib/validate.ts";
 const good = {
   verdict: "JUSTIFIED",
   main_principle: "Preventing foreseeable mass harm.",
-  reasons: ["Reason one.", "Reason two."],
+  reasons: [
+    { text: "Reason one.", facts: ["F2"] },
+    { text: "Reason two.", facts: ["F3", "F6"] },
+  ],
   strongest_objection: { objection: "There was no trial.", answer: "No lawful body remained." },
   doubt: "Whether further burning was truly imminent.",
 };
@@ -32,7 +35,7 @@ test("valid JUSTIFIED and NOT JUSTIFIED replies pass unchanged", () => {
     assert.equal(r.status, "done");
     assert.ok(r.status === "done" && r.data.verdict === verdict);
   }
-  const many = validateJudge(withField({ reasons: ["a", "b", "c", "d"] }));
+  const many = validateJudge(withField({ reasons: ["a", "b", "c", "d"].map((text) => ({ text, facts: ["F1"] })) }));
   assert.equal(many.status, "done", "more than 2 reasons is allowed");
 });
 
@@ -46,8 +49,9 @@ test("verdict must be exactly JUSTIFIED or NOT JUSTIFIED", () => {
 
 test("at least 2 non-empty reasons", () => {
   expectFailed(withField({ reasons: [] }), '"reasons" has 0');
-  expectFailed(withField({ reasons: ["only one"] }), '"reasons" has 1');
-  expectFailed(withField({ reasons: ["a", " "] }), "empty reason");
+  expectFailed(withField({ reasons: [{ text: "only one", facts: ["F1"] }] }), '"reasons" has 1');
+  expectFailed(withField({ reasons: [{ text: "a", facts: ["F1"] }, { text: " ", facts: ["F1"] }] }), "empty reason");
+  expectFailed(withField({ reasons: ["a", "b"] }), 'Reason 1 is not an object with "text" and "facts"');
   expectFailed(withField({ reasons: "a, b" }), "not a list");
   expectFailed(without("reasons"), 'Missing field "reasons"');
 });
@@ -78,4 +82,33 @@ test("judge output format file and schema match SPEC §6 keys", async () => {
     assert.ok(JUDGE_SCHEMA.required.includes(key), `schema does not require ${key}`);
   }
   assert.ok(format.includes('"JUSTIFIED | NOT JUSTIFIED"'));
+});
+
+const CHECK = { factIds: ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"], bookTitles: ["Groundwork of the Metaphysics of Morals", "Perpetual Peace"] };
+const twoReasons = (a: unknown, b: unknown) => withField({ reasons: [{ text: "one", facts: a }, { text: "two", facts: b }] });
+
+test("every reason cites at least one agreed fact, by a real ID", () => {
+  assert.equal(validateJudge(twoReasons(["F1"], ["F8", "F2"]), CHECK).status, "done");
+  const cited = validateJudge(twoReasons([" F1", "F1"], ["F2"]), CHECK);
+  assert.ok(cited.status === "done" && cited.data.reasons[0].facts.join() === "F1", "IDs are trimmed and de-duplicated");
+  for (const [facts, reason] of [
+    [[], "Reason 1 cites no facts"],
+    [undefined, "Reason 1 cites no facts"],
+    ["F1", "Reason 1 cites no facts"],
+    [[""], "Reason 1 has an empty fact ID"],
+    [["F9"], 'Reason 1 cites "F9", which is not one of the agreed facts (F1–F8)'],
+    [["fact 2"], 'cites "fact 2"'],
+  ] as const) {
+    const r = validateJudge(twoReasons(facts, ["F1"]), CHECK);
+    assert.ok(r.status === "failed" && r.reason.includes(reason), `${JSON.stringify(facts)} → ${r.status === "failed" ? r.reason : "done"}`);
+  }
+});
+
+test("main_principle may not be only one of the judge's book titles", () => {
+  for (const title of ["Groundwork of the Metaphysics of Morals", "perpetual peace.", "*Perpetual Peace* (Kant)", "Perpetual Peace by Immanuel Kant"]) {
+    const r = validateJudge(withField({ main_principle: title }), CHECK);
+    assert.ok(r.status === "failed" && r.reason.includes("only a book title"), `${title} should fail`);
+  }
+  const ok = validateJudge(withField({ main_principle: "Perpetual Peace teaches that lasting peace needs public law binding everyone." }), CHECK);
+  assert.equal(ok.status, "done", "a sentence that mentions a book is fine");
 });

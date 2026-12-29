@@ -516,3 +516,33 @@ The advocates keep `GEMINI_MODEL`. `gemini-2.5-flash` and `gemini-2.5-pro` are d
 **Checked:** new `tests/judge-models.test.ts` (fake key, stubbed fetch). The advocates call `GEMINI_MODEL` and each judge calls only its own model, which shows on its result. A missing judge variable fails only that judge, with "Server is missing GEMINI_MODEL_JUDGE_B", and no other model is called. "Try again" calls only that judge's model. Bad arguments and unknown judges are refused. `npm test`: 36/36 pass. `tsc --noEmit` is clean.
 
 **Open issues:** the three judge models haven't been tried live yet. They need the user to add the three variables to `.env.local` and Vercel.
+
+## 2026-12-29 · Judge quality, and fact citations on every judge reason
+
+**Asked:** Improve judge quality (Judge A sometimes gave a book title as its main principle, and doubts were generic). Add the fact-citation map: every judge reason names the agreed facts it relies on.
+
+**Done:**
+- `lib/facts.ts`: `extractFacts()` numbers the bullets under "Agreed factual record" as F1–F8 for the Jon Snow sheet, and the open questions are not counted. `bookTitles()` reads the book titles from a judge profile's "books behind this judge" table.
+- `prompts/judge-input.md` has a new section, "The agreed facts, numbered for citation" (`{{facts}}`). The charge sheet text itself is unchanged: the numbers exist only in the judges' input. The template is still filled in one pass.
+- `prompts/output/judge-json.md`: `reasons` are now `{ "text", "facts": ["F2", …] }`. It also adds guidance for each field:
+  - `main_principle` must state the principle itself in one sentence, never only a book title or a thinker's name.
+  - `doubt` must name one specific fact or assumption from this case.
+  - A reason that rests on a prediction must say so (from the evidence rules).
+
+  The judge profiles are **unchanged** (rule 4). The profile asks to "name the principle from your profile", and its books table is probably why the model sometimes answered with a title, so the output format now spells this out.
+- `lib/validate.ts`: a judge reply fails if:
+  - a reason isn't an object
+  - a reason cites no fact
+  - a cited ID isn't one of the agreed facts (only 12 characters of the bad ID are shown)
+  - `main_principle` is only one of the judge's own book titles (case, punctuation, a "(Kant)" or "by …" suffix ignored)
+
+  IDs are trimmed and de-duplicated. A sentence that mentions a book still passes.
+- Both routes refuse a charge sheet with no agreed facts before any call, with a clear message (SPEC §6).
+- Page: each reason shows its fact IDs as small chips. Hovering a chip shows the fact.
+- SPEC §6: judge JSON, fact citations, two new validation rules.
+
+**Why:** "grounded in the record" becomes something the server checks, not something we hope for (course, Session 7: verification before trust). It also gives the analysis tab its data, showing which facts each judge relied on.
+
+**Checked:** new `tests/facts.test.ts` checks F1–F8, that open questions are excluded, that the numbered facts are in the judge input with the charge sheet unchanged, and the book titles. `tests/judge-validate.test.ts` gains tests for citations and book-title principles. The other judge tests now use the new format. `npm test`: 42/42 pass. `tsc --noEmit` is clean.
+
+**Open issues:** Not checked live yet: whether the real models cite facts reliably, or whether the new rules make more judge replies FAILED. A judge that fails can now be tried again on its own.

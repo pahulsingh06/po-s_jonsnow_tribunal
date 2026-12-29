@@ -5,6 +5,7 @@ import { callModel, configProblem } from "../../../../lib/llm.ts";
 import { readPrompt } from "../../../../lib/prompts.ts";
 import { safeModel } from "../../../../lib/safe-model.ts";
 import { redact } from "../../../../lib/secrets.ts";
+import { extractFacts, NO_FACTS_ERROR } from "../../../../lib/facts.ts";
 import { runJudge } from "../../../../lib/tribunal.ts";
 import { validateAdvocate, type Advocate } from "../../../../lib/validate.ts";
 
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
   const { chargeSheet, judge } = body;
   if (typeof chargeSheet !== "string" || !chargeSheet.trim()) {
     return Response.json({ error: "Paste a charge sheet to begin." }, { status: 400 });
+  }
+  if (extractFacts(chargeSheet).length === 0) {
+    return Response.json({ error: NO_FACTS_ERROR }, { status: 400 });
   }
   if (typeof judge !== "string" || !JUDGES.some((r) => r.id === judge)) {
     return Response.json({ error: "Unknown judge" }, { status: 400 });

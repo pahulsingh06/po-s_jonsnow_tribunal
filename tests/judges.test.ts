@@ -11,6 +11,7 @@ import { buildJudgePrompt, runTribunal, type CallModel, type TribunalEvent } fro
 import { ADVOCATE_SCHEMA, JUDGE_SCHEMA } from "../lib/validate.ts";
 
 const loadPrompt = (file: string) => readFile(path.join(process.cwd(), "prompts", file), "utf-8");
+const CHARGE_SHEET = "THE-CHARGE-SHEET\n\n## Agreed factual record\n\n- Fact one.\n\n- Fact two.\n\n## Open questions\n\n- Not a fact.";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function ownText(profile: string): string {
@@ -34,7 +35,10 @@ const judgeReply = (id: string) =>
   JSON.stringify({
     verdict: "NOT JUSTIFIED",
     main_principle: `${judgeMark(id)} principle`,
-    reasons: [`${judgeMark(id)} reason 1`, `${judgeMark(id)} reason 2`],
+    reasons: [
+      { text: `${judgeMark(id)} reason 1`, facts: ["F1"] },
+      { text: `${judgeMark(id)} reason 2`, facts: ["F2"] },
+    ],
     strongest_objection: { objection: judgeMark(id), answer: judgeMark(id) },
     doubt: judgeMark(id),
   });
@@ -75,7 +79,7 @@ async function fullRun(opts: { failJudge?: JudgeId } = {}) {
   };
 
   const events: TribunalEvent[] = [];
-  const result = await runTribunal({ chargeSheet: "THE-CHARGE-SHEET", callModel, loadPrompt, emit: (e) => events.push(e) });
+  const result = await runTribunal({ chargeSheet: CHARGE_SHEET, callModel, loadPrompt, emit: (e) => events.push(e) });
   return { result, recorded, events, maxInFlightJudges, judgeProfiles };
 }
 

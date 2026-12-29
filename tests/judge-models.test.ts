@@ -23,7 +23,10 @@ const advocateJson = {
 const judgeJson = (verdict: string) => ({
   verdict,
   main_principle: "A person may not be killed merely as a means to an end.",
-  reasons: ["r1", "r2"],
+  reasons: [
+    { text: "r1", facts: ["F2"] },
+    { text: "r2", facts: ["F6"] },
+  ],
   strongest_objection: { objection: "o", answer: "a" },
   doubt: "d",
 });
@@ -125,10 +128,13 @@ test("try again: still missing the model gives the same clear failure", async ()
 test("try again: arguments are validated again, and unknown judges are refused", async () => {
   const bad = fourArguments();
   (bad as Record<string, unknown>).tyrion = { ...advocateJson, argument: ["only one"] };
-  let r = await retry({ chargeSheet: "x", judge: "judgeA", advocates: bad });
+  let r = await retry({ chargeSheet: await chargeSheet(), judge: "judgeA", advocates: bad });
   assert.equal(r.status, 400);
   assert.match(r.body.error, /Tyrion Lannister argument is missing or invalid/);
-  r = await retry({ chargeSheet: "x", judge: "judgeZ", advocates: fourArguments() });
+  r = await retry({ chargeSheet: await chargeSheet(), judge: "judgeZ", advocates: fourArguments() });
   assert.equal(r.status, 400);
+  r = await retry({ chargeSheet: "no facts here", judge: "judgeA", advocates: fourArguments() });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /Agreed factual record/);
   assert.equal(modelsCalled.length, 0);
 });
