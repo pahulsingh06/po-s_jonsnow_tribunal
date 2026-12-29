@@ -2,7 +2,7 @@
 
 Put one decision on trial: four AI advocates argue it, three AI judges rule on it separately, and the final judgment stays with you.
 
-**Live app:** https://po-s-jonsnow-tribunal.vercel.app/
+**Live app:** https://po-s-jonsnow-tribunal-pbmkx5fke-po-e545.vercel.app/
 
 ## What it does
 

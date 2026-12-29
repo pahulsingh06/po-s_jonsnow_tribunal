@@ -150,8 +150,3 @@ The page has two tabs: **Run the Trial** (the Tribunal itself) and **Behind the 
 4. The 3 verdicts are shown side by side and never combined.
 5. A failed run is shown as a failure, never as a verdict.
 6. The app is deployed on Vercel, and the repository is public with its audit trail (`DECISIONS.md` and the commit history).
-
-## 9. Milestones
-
-- **Checkpoint (22 Dec, 12:00):** this spec, `CLAUDE.md`, and the repository with its first build turns. Turn 1 scaffolds the project and adds the prompt files. Turn 2 gets one advocate working end to end.
-- **Final (29 Dec, 23:59):** the full Tribunal, deployed, with the audit trail.
