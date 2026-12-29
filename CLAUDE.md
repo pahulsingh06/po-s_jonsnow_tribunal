@@ -1,4 +1,4 @@
-# Context for the coding agent
+# Context for the coding agent (Claude Code)
 
 ## Project
 The Tribunal: a Next.js web app that runs 4 AI advocates and 3 AI judges on a charge sheet and shows 3 separate verdicts. **`SPEC.md` is the source of truth. Read it before every task.**

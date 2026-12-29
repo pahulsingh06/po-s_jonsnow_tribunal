@@ -823,3 +823,13 @@ I added the "one run, hint not proof" wording so the page doesn't claim more tha
 **Done:** "Live app" is now https://po-s-jonsnow-tribunal.vercel.app/ (Vercel's production address for the project). The deployment-specific address used before sends visitors who are not logged into Vercel to a Vercel login page (Deployment Protection), so it is not publicly accessible.
 
 **Checked:** without logging in, https://po-s-jonsnow-tribunal.vercel.app/ answers 200 and serves the current version (Behind the Verdicts, the Profile × model grid and the Judge A note are on the page).
+
+## 2026-12-29 · The coding agent is named: Claude Code
+
+**Asked:** Make it explicit that the project was built with Claude Code.
+
+**Done:**
+- README: new "Coding agent" section. It says the project was built by directing **Claude Code** (Anthropic), with `CLAUDE.md` as its context file from the first day, and describes the working loop: plan, approval, change, tests, DECISIONS.md entry, commit and push.
+- `CLAUDE.md`: the heading now reads "Context for the coding agent (Claude Code)". No rules changed.
+
+**Checked:** documentation only. `npm test` and `npm run build` pass.

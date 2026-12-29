@@ -79,6 +79,10 @@ The keys are protected by how the code is built, not by asking anyone (or any AI
 - **Git refuses secrets.** A pre-commit check (`.githooks/pre-commit`, set up by `npm install`) blocks any commit that stages a `.env` file other than `.env.example`, or a file containing something that looks like an API key.
 - **Tests prove it.** With fake keys, the tests force every error path (bad key, 404, 429, 503, timeout, network error, bad JSON) and check that the key appears in no response, error message or log line. They also scan the built browser files for key names and key-shaped values. A git-history scan found no key in any commit.
 
+## Coding agent
+
+This project was built by directing the coding agent **Claude Code** (Anthropic). Its context file is [CLAUDE.md](CLAUDE.md), kept from the first day and updated as the project changed. Each task followed the same loop: a numbered plan, approval, the change, tests, an entry in [DECISIONS.md](DECISIONS.md), then a commit and push.
+
 ## Project documents
 
 - [SPEC.md](SPEC.md): the specification and the source of truth.
