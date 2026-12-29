@@ -68,10 +68,6 @@ npm run analysis
 ```
 Options: `--runs 5` (standard runs per judge), `--bias-runs 3` (runs per bias condition), `--url http://localhost:3000`. The script calls the running app over HTTP, so it never sees the API key. It runs the advocates once, then calls each judge many times on the same arguments, so any change in a verdict comes from the judge alone. A run makes about 40 calls, so mind the free-tier limits. Commit the new report, then rebuild or redeploy.
 
-## Background picture
-
-The Run the Trial tab shows `public/images/trial-background.jpg` behind the cards. Without that file the plain page colour is used.
-
 ## Key security
 
 The keys are protected by how the code is built, not by asking anyone (or any AI) to be careful:

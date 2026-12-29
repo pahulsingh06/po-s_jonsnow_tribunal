@@ -101,7 +101,9 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 
 ## 7. Interface (one page, two tabs)
 
-The page has two tabs: **Run the Trial** (the Tribunal itself, on a Game of Thrones background picture, `public/images/trial-background.jpg`) and **Tribunal Analysis** (checks on the judges). Switching tabs never stops or loses a run.
+The page has two tabs: **Run the Trial** (the Tribunal itself) and **Tribunal Analysis** (checks on the judges). Switching tabs never stops or loses a run.
+
+**Look:** a simple Westeros style. The layout is unchanged; only colours and fonts are themed. Dark charcoal page (`#1c1a17`), cards `#2a2622` with a thin gold border, Cinzel for headings only, off-white body text. JUSTIFIED is gold; NOT JUSTIFIED is a deep-red badge. FAILED cards stay clearly red. No images or textures. All text meets WCAG AA contrast (4.5:1).
 
 **User flow**
 1. The user opens the page and sees the case summary and the charge sheet box, filled in with the Jon Snow case.

@@ -227,7 +227,7 @@ function FactReliance({ report }: { report: AnalysisReport }) {
                   const { counts, valid } = shares[j.id];
                   const share = valid ? (counts[f.id] ?? 0) / valid : 0;
                   return (
-                    <td key={j.id} style={{ background: `rgba(55, 48, 163, ${0.08 + 0.72 * share})`, color: share > 0.5 ? "#fff" : undefined }}>
+                    <td key={j.id} style={{ background: `rgba(224, 189, 82, ${0.06 + 0.36 * share})`, fontWeight: share >= 0.75 ? 700 : undefined }}>
                       {valid ? `${Math.round(share * 100)}%` : "–"}
                     </td>
                   );

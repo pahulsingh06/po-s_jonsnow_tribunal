@@ -1,3 +1,26 @@
+/* A simple Westeros look: dark charcoal, gold accents, Cinzel headings.
+   Same layout as before; only colours and fonts. Every text colour below was
+   checked for WCAG AA contrast (4.5:1) against its background; see DECISIONS.md. */
+
+:root {
+  --bg: #1c1a17; /* page */
+  --card: #2a2622; /* cards */
+  --card-alt: #34302a; /* table headers, waiting / not-run boxes */
+  --line: #4a4237; /* table grid lines */
+  --gold: #b8973a; /* thin card borders */
+  --gold-text: #e0bd52; /* JUSTIFIED, accents */
+  --text: #ece6da; /* off-white body text */
+  --muted: #b3a998; /* hints, labels */
+  --deep-red: #8b1e1e; /* NOT JUSTIFIED badge */
+  --fail-bg: #3b1a1a; /* FAILED cards */
+  --fail-line: #e5484d;
+  --fail-text: #ffb4b4;
+  --fail-label: #ff7a7a;
+  --ok-text: #8fd694; /* "done" chips, "agrees" */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: var(--font-heading), Georgia, "Times New Roman", serif;
+}
+
 *,
 *::before,
 *::after {
@@ -6,10 +29,10 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.5;
-  color: #1c1c1c;
-  background: #f6f5f2;
+  color: var(--text);
+  background: var(--bg);
 }
 
 main {
@@ -18,9 +41,18 @@ main {
   padding: 2rem 1rem 4rem;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-head);
+  letter-spacing: 0.02em;
+}
+
 h1 {
   margin: 0 0 0.25rem;
   font-size: 2rem;
+  color: var(--gold-text);
 }
 
 h2 {
@@ -30,12 +62,24 @@ h2 {
 
 .tagline {
   margin: 0 0 1.5rem;
-  color: #555;
+  color: var(--muted);
+}
+
+a {
+  color: var(--gold-text);
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--card-alt);
+  padding: 0 0.25rem;
+  border-radius: 3px;
 }
 
 .card {
-  background: #fff;
-  border: 1px solid #e2e0da;
+  background: var(--card);
+  border: 1px solid var(--gold);
   border-radius: 8px;
   padding: 1.25rem;
   margin-bottom: 1.25rem;
@@ -51,49 +95,61 @@ textarea {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 0.85rem;
   padding: 0.75rem;
-  border: 1px solid #ccc;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 6px;
   resize: vertical;
   margin-bottom: 0.75rem;
+}
+
+textarea:focus,
+button:focus-visible {
+  outline: 2px solid var(--gold-text);
+  outline-offset: 2px;
 }
 
 button {
   font-size: 1rem;
   font-weight: 600;
   padding: 0.6rem 1.4rem;
-  border: none;
+  border: 1px solid var(--gold-text);
   border-radius: 6px;
-  background: #1c1c1c;
-  color: #fff;
+  background: var(--gold-text);
+  color: #1c1a17;
   cursor: pointer;
 }
 
 button:disabled {
-  background: #aaa;
+  background: var(--card-alt);
+  border-color: var(--line);
+  color: var(--muted);
   cursor: not-allowed;
 }
 
 .run-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
 }
 
 .hint {
-  color: #777;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 .error-banner {
-  background: #fdecea;
-  border: 1px solid #d93025;
-  color: #a50e0e;
+  background: var(--fail-bg);
+  border: 1px solid var(--fail-line);
+  color: var(--fail-text);
   border-radius: 8px;
   padding: 0.9rem 1.25rem;
   margin-bottom: 1.25rem;
   font-weight: 600;
 }
 
+/* ---- Status chips ---- */
 .status-row {
   display: flex;
   flex-wrap: wrap;
@@ -105,26 +161,34 @@ button:disabled {
   font-size: 0.85rem;
   padding: 0.25rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid #ccc;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
 }
 
 .chip-running {
-  border-color: #c9a227;
-  background: #fff8e1;
+  border-color: var(--gold-text);
+  color: var(--gold-text);
 }
 
 .chip-done {
-  border-color: #2e7d32;
-  background: #e8f5e9;
+  border-color: var(--ok-text);
+  color: var(--ok-text);
 }
 
 .chip-failed {
-  border-color: #d93025;
-  background: #fdecea;
-  color: #a50e0e;
+  border-color: var(--fail-line);
+  background: var(--fail-bg);
+  color: var(--fail-text);
 }
 
+.chip-not_run {
+  border-color: var(--line);
+  background: var(--card-alt);
+  color: var(--muted);
+}
+
+/* ---- Arguments ---- */
 .columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -137,6 +201,14 @@ button:disabled {
   }
 }
 
+.column-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold-text);
+}
+
 .advocate-card h3 {
   margin: 0 0 0.5rem;
 }
@@ -144,6 +216,7 @@ button:disabled {
 .advocate-card h4 {
   margin: 1rem 0 0.3rem;
   font-size: 0.95rem;
+  color: var(--gold-text);
 }
 
 .advocate-card ol {
@@ -156,40 +229,29 @@ button:disabled {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #777;
+  color: var(--muted);
 }
 
 .position {
   font-weight: 600;
 }
 
-.failed-card {
-  border: 2px solid #d93025;
-  background: #fdecea;
-  color: #a50e0e;
+/* ---- Failures stay clearly red ---- */
+.failed-card,
+.verdict-box.failed-card {
+  border: 2px solid var(--fail-line);
+  background: var(--fail-bg);
+  color: var(--fail-text);
 }
 
 .failed-label {
   font-size: 1.4rem;
   font-weight: 800;
   margin: 0 0 0.25rem;
+  color: var(--fail-label);
 }
 
-.column-title {
-  margin: 0 0 0.75rem;
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #555;
-}
-
-.chip-not_run {
-  border-color: #bbb;
-  background: #eee;
-  color: #666;
-}
-
-/* Verdicts: 3 separate boxes side by side; they stack on narrow screens but stay separate. */
+/* ---- Verdicts: 3 separate boxes side by side; they stack on narrow screens but stay separate ---- */
 .verdicts {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -204,8 +266,8 @@ button:disabled {
 }
 
 .verdict-box {
-  background: #fff;
-  border: 1px solid #e2e0da;
+  background: var(--card);
+  border: 1px solid var(--gold);
   border-radius: 8px;
   padding: 1.25rem;
 }
@@ -218,6 +280,7 @@ button:disabled {
 .verdict-box h4 {
   margin: 1rem 0 0.3rem;
   font-size: 0.95rem;
+  color: var(--gold-text);
 }
 
 .verdict-box ol {
@@ -230,6 +293,7 @@ button:disabled {
 }
 
 .verdict {
+  display: inline-block;
   font-size: 1.9rem;
   font-weight: 800;
   line-height: 1.1;
@@ -237,17 +301,22 @@ button:disabled {
 }
 
 .verdict-justified {
-  color: #1b5e20;
+  color: var(--gold-text);
 }
 
+/* Deep red text on a dark card is hard to read, so NOT JUSTIFIED is a deep-red badge. */
 .verdict-not-justified {
-  color: #7a1c1c;
+  background: var(--deep-red);
+  color: #fff4ee;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
 }
 
 .not-run-box,
 .pending-box {
-  background: #f1f0ec;
-  color: #555;
+  background: var(--card-alt);
+  color: var(--muted);
+  border-color: var(--line);
 }
 
 .not-run-label {
@@ -257,23 +326,17 @@ button:disabled {
 .verdict-note {
   margin: 1rem 0 0;
   font-style: italic;
-  color: #444;
-}
-
-/* A failed judge keeps its own red box (must come after .verdict-box). */
-.verdict-box.failed-card {
-  border: 2px solid #d93025;
-  background: #fdecea;
-  color: #a50e0e;
+  color: var(--muted);
 }
 
 /* Model ID on each card, and "Try again" on a failed judge */
 .model-tag {
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--muted);
   margin: 0.1rem 0 0.4rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
 .retry-button {
   margin-top: 0.5rem;
 }
@@ -282,6 +345,7 @@ button:disabled {
 .fact-cites {
   white-space: nowrap;
 }
+
 .fact-chip {
   display: inline-block;
   font-size: 0.72rem;
@@ -290,178 +354,208 @@ button:disabled {
   padding: 0 0.35rem;
   margin-left: 0.2rem;
   border-radius: 0.6rem;
-  background: #eef2ff;
-  color: #3730a3;
-  border: 1px solid #c7d2fe;
+  background: var(--card-alt);
+  color: var(--gold-text);
+  border: 1px solid var(--gold);
   cursor: help;
 }
 
-/* ---- Tabs (SPEC §7) ---- */
+/* ---- Tabs ---- */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  border-bottom: 2px solid #1c1c1c;
+  border-bottom: 2px solid var(--gold);
   margin-bottom: 1.25rem;
 }
+
 .tab {
   background: transparent;
-  color: #1c1c1c;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-bottom: none;
   border-radius: 6px 6px 0 0;
   padding: 0.55rem 1.2rem;
 }
+
 .tab:hover {
-  background: #e9e6df;
+  background: var(--card);
 }
+
 .tab-active,
 .tab-active:hover {
-  background: #1c1c1c;
-  color: #fff;
+  background: var(--gold-text);
+  color: #1c1a17;
 }
+
 .panel[hidden] {
   display: none;
 }
 
-/* "Run the Trial" background. Put the picture at public/images/trial-background.jpg;
-   without it the plain page colour shows. */
-.panel-trial {
-  background-color: #f6f5f2;
-  background-image: linear-gradient(rgba(246, 245, 242, 0.35), rgba(246, 245, 242, 0.35)),
-    url("/images/trial-background.jpg");
-  background-size: cover;
-  background-position: center top;
-  background-attachment: fixed;
-  border-radius: 8px;
-  padding: 1rem;
-  margin: 0 -1rem;
-}
-
 /* ---- Your verdict ---- */
 .choice {
-  background: #fff;
-  color: #1c1c1c;
-  border: 2px solid #1c1c1c;
+  background: transparent;
+  color: var(--text);
+  border: 2px solid var(--gold);
 }
+
 .choice-active {
-  background: #1c1c1c;
-  color: #fff;
+  background: var(--gold-text);
+  border-color: var(--gold-text);
+  color: #1c1a17;
 }
+
 .agree-list {
   margin: 0.9rem 0 0.6rem;
   padding-left: 1.1rem;
 }
+
 .agree-list li {
   margin-bottom: 0.3rem;
 }
+
 .agree-list .agree {
-  color: #1b5e20;
-}
-.agree-list .disagree {
-  color: #7a1c1c;
+  color: var(--ok-text);
 }
 
-/* ---- Tribunal Analysis ---- */
+.agree-list .disagree {
+  color: var(--fail-text);
+}
+
+/* ---- Behind the Verdicts ---- */
 .empty-note {
-  color: #555;
+  color: var(--muted);
   font-style: italic;
 }
+
 .table-wrap {
   overflow-x: auto;
 }
+
 .fact-map,
 .bias-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.88rem;
 }
+
 .fact-map th,
 .fact-map td,
 .bias-table th,
 .bias-table td {
-  border: 1px solid #e2e0da;
+  border: 1px solid var(--line);
   padding: 0.45rem 0.6rem;
   vertical-align: top;
   text-align: left;
 }
+
 .fact-map td,
 .bias-table td {
   text-align: center;
   white-space: nowrap;
 }
+
 .fact-map thead th,
 .bias-table thead th {
-  background: #f1efe9;
+  background: var(--card-alt);
+  font-family: var(--font-body);
 }
+
 .fact-map tbody th {
   font-weight: 400;
   min-width: 18rem;
 }
+
+@media (max-width: 600px) {
+  .fact-map tbody th {
+    min-width: 12rem;
+  }
+}
+
 .th-sub {
   display: block;
   font-size: 0.75rem;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--muted);
 }
+
 .fact-id {
   font-weight: 700;
-  color: #3730a3;
+  color: var(--gold-text);
 }
+
 .fact-map td.cited {
-  background: #eef2ff;
+  background: var(--card-alt);
   font-weight: 600;
-  color: #3730a3;
+  color: var(--gold-text);
 }
+
 .fact-map td.not-cited {
-  color: #9ca3af;
+  color: var(--muted);
 }
+
 .cell-main {
   font-weight: 700;
 }
+
 .bias-table td.moved {
-  color: #7a1c1c;
+  color: var(--fail-label);
   font-weight: 700;
 }
+
 .analysis-box h3 {
   margin-top: 0;
 }
+
 .stability-label {
+  font-family: var(--font-head);
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0.2rem 0;
 }
+
 .stability-label.stable {
-  color: #1b5e20;
+  color: var(--gold-text);
 }
+
 .stability-label.split {
-  color: #92400e;
+  color: var(--fail-label);
 }
+
 .tally-bar {
   display: flex;
   height: 0.8rem;
   border-radius: 0.4rem;
   overflow: hidden;
-  background: #e5e7eb;
+  background: var(--card-alt);
 }
+
 .seg {
   display: block;
   height: 100%;
 }
+
 .seg-j,
 .key-j {
-  background: #2e7d32;
+  background: var(--gold-text);
 }
+
 .seg-nj,
 .key-nj {
-  background: #9b2c2c;
+  background: #b3261e;
 }
+
 .seg-f,
 .key-f {
-  background: #9ca3af;
+  background: #6b6358;
 }
+
 .tally-legend {
   font-size: 0.78rem;
-  color: #444;
+  color: var(--muted);
   margin-top: 0.3rem;
 }
+
 .key {
   display: inline-block;
   width: 0.6rem;

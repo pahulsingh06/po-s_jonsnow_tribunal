@@ -627,3 +627,45 @@ Chosen: **Judge A `gemini-helium`, Judge B `gemini-3.5-flash-lite`, Judge C `gem
 - "How it is built" lists the new files.
 
 **Checked:** the links and file names in the README exist in the repo. `npm test`: 43/43 pass.
+
+## 2026-12-29 · Design: a simple Westeros look
+
+**Asked:** Change only the colours and fonts, and keep the layout:
+- dark charcoal background `#1c1a17`
+- cards `#2a2622` with a thin gold border
+- Cinzel for headings only, off-white body text
+- JUSTIFIED in gold, NOT JUSTIFIED in deep red, FAILED still clearly red
+- no images or textures
+- check that text contrast is readable and that mobile still works
+
+**Decided with the user:** leave the git history as it is, with no force-push. No secret is in it, and rewriting it would break the audit trail. Trying OpenRouter and then dropping it is an honest step, and it is logged above. Skip the background picture.
+
+**Done:**
+- `app/globals.css` rewritten around colour variables. Every class keeps its name, so the layout and components are unchanged.
+- Cinzel comes through Next's built-in `next/font/google` (no new package). It applies to h1–h4 and the "Stable/Split" label. The font is downloaded at build time and served from this site (`.next/static/media/*.woff2`). The built page has no `fonts.googleapis`/`fonts.gstatic` URL, so visitors' browsers never contact Google.
+- **NOT JUSTIFIED is a deep-red badge** (`#8b1e1e`) with off-white text, rather than deep-red text. Deep-red text on the dark card has a contrast of only 1.65:1.
+- FAILED cards: red border `#e5484d`, dark red background, light red text and a bright red "FAILED" label.
+- Heat map: a gold wash from 6% to 42%, with off-white text at every level.
+- Removed the background-picture code (`.panel-trial`) and its mentions in SPEC §7 and the README. SPEC §7 now describes the look.
+- Mobile: the tabs and button rows now wrap. Arguments stack below 700 px and verdicts below 900 px, as before. Tables scroll sideways inside their card, and the fact column narrows below 600 px. Next adds the viewport meta tag.
+
+**Contrast check (WCAG AA, 4.5:1 for normal text), computed for every text/background pair:**
+
+| Pair | Ratio |
+|---|---|
+| body text on page | 13.97 |
+| body text on card | 12.08 |
+| muted text on card | 6.47 |
+| muted text on darker boxes | 5.65 |
+| gold on card (JUSTIFIED, headings) | 8.27 |
+| NOT JUSTIFIED badge | 8.44 |
+| FAILED text | 9.22 |
+| FAILED label | 6.17 |
+| done chip | 8.73 |
+| button and active tab text | 9.57 |
+| "moved" in the bias table | 5.95 |
+| heat map, lowest level | 4.59 |
+
+All pass. A first heat-map range dropped to 3.49 around 50%, so it was narrowed.
+
+**Checked:** `npm run build` and `npm test` (43/43) pass. The built HTML has the Cinzel font class on `<html>` and the viewport tag. Not checked in a browser by the agent: please check both tabs on the live site and on a phone.
