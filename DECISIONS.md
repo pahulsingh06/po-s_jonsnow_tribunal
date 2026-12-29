@@ -669,3 +669,11 @@ Chosen: **Judge A `gemini-helium`, Judge B `gemini-3.5-flash-lite`, Judge C `gem
 All pass. A first heat-map range dropped to 3.49 around 50%, so it was narrowed.
 
 **Checked:** `npm run build` and `npm test` (43/43) pass. The built HTML has the Cinzel font class on `<html>` and the viewport tag. Not checked in a browser by the agent: please check both tabs on the live site and on a phone.
+
+## 2026-12-29 · Second tab renamed "Behind the Verdicts"
+
+**Asked:** Rename the second tab from "Tribunal Analysis" to "Behind the Verdicts".
+
+**Done:** renamed the tab label, the tab's heading, SPEC §7, the README, and the comments in `lib/analysis.ts` and `scripts/analysis.mjs`. Earlier DECISIONS.md entries keep the old name as history.
+
+**Checked:** no "Tribunal Analysis" is left in `app/`, `lib/`, `scripts/`, SPEC or README. The built page shows "Behind the Verdicts". `npm run build` and `npm test` (43/43) pass.

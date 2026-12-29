@@ -245,7 +245,7 @@ export default function AnalysisTab({ report, live }: { report: AnalysisReport |
   return (
     <>
       <section className="card">
-        <h2>Tribunal Analysis</h2>
+        <h2>Behind the Verdicts</h2>
         <p>
           Can the verdicts be trusted? This tab checks the judges instead of the case. Does a judge give the same verdict
           every time? Does the order or the speaker&apos;s name sway it? Which agreed facts does its ruling rest on? Each

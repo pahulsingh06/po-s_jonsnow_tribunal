@@ -101,7 +101,7 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 
 ## 7. Interface (one page, two tabs)
 
-The page has two tabs: **Run the Trial** (the Tribunal itself) and **Tribunal Analysis** (checks on the judges). Switching tabs never stops or loses a run.
+The page has two tabs: **Run the Trial** (the Tribunal itself) and **Behind the Verdicts** (checks on the judges). Switching tabs never stops or loses a run.
 
 **Look:** a simple Westeros style. The layout is unchanged; only colours and fonts are themed. Dark charcoal page (`#1c1a17`), cards `#2a2622` with a thin gold border, Cinzel for headings only, off-white body text. JUSTIFIED is gold; NOT JUSTIFIED is a deep-red badge. FAILED cards stay clearly red. No images or textures. All text meets WCAG AA contrast (4.5:1).
 
@@ -120,7 +120,7 @@ The page has two tabs: **Run the Trial** (the Tribunal itself) and **Tribunal An
 6. **Verdicts:** 3 cards side by side, each with the verdict in large type, the model that produced it, then the principle, the reasons (each with the IDs of the facts it cites), the objection and the doubt. A note underneath says: "The verdicts are separate and are not combined. The final judgment is yours."
 7. **Your verdict:** once at least one judge has ruled, the user can pick JUSTIFIED or NOT JUSTIFIED. The page then shows, judge by judge, whether that judge agrees. The choice stays in the browser and is never saved or sent. The judges are compared with the user one at a time and never counted together.
 
-**Tribunal Analysis tab (top to bottom)**
+**Behind the Verdicts tab (top to bottom)**
 1. What the tab checks, and its limits. All three judge models are Gemini models, so they may share blind spots.
 2. **Fact-citation map, this run:** the agreed facts (F1…) down the side, one column per judge, and in each cell the reasons (R1, R2, …) that cited that fact. Empty until a run has a judge ruling.
 3. From `analysis/report.json`, made by `npm run analysis` against a running copy of the app (the script never reads the key). The 4 advocates run once, then each judge rules again and again on those same arguments:

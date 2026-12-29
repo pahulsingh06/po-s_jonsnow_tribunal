@@ -1,5 +1,5 @@
 // Shape of analysis/report.json (written by scripts/analysis.mjs) and small helpers
-// for the "Tribunal Analysis" tab. Every count is per judge: verdicts are never
+// for the "Behind the Verdicts" tab. Every count is per judge: verdicts are never
 // combined across judges.
 
 import type { Fact } from "./facts.ts";

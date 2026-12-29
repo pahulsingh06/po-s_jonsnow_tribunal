@@ -7,7 +7,7 @@ import TribunalRunner from "./TribunalRunner";
 
 const TABS = [
   { id: "trial", label: "Run the Trial" },
-  { id: "analysis", label: "Tribunal Analysis" },
+  { id: "analysis", label: "Behind the Verdicts" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 

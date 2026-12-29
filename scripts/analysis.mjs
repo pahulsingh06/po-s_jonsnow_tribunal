@@ -1,4 +1,4 @@
-// Tribunal analysis: verdict stability, bias experiments and fact citations (SPEC §7, analysis tab).
+// Tribunal analysis: verdict stability, bias experiments and fact citations (SPEC §7, "Behind the Verdicts" tab).
 //
 // It talks to a running copy of the app over HTTP, so the API key stays inside the
 // Next.js server: this script never reads .env.local or any key.
@@ -13,7 +13,7 @@
 //    "standard"  (normal order, names shown), to measure stability
 //    "reversed"  (prosecution first), to test order bias
 //    "anonymous" (names hidden, sides kept), to test speaker bias
-// 3. Writes analysis/report.json, which the "Tribunal Analysis" tab shows.
+// 3. Writes analysis/report.json, which the "Behind the Verdicts" tab shows.
 //
 // Verdicts are recorded per judge and never combined across judges.
 

@@ -15,7 +15,7 @@ The Tribunal runs one case, TRB-JS-001: was Jon Snow justified in killing Daener
 - **The three verdicts are shown side by side and never combined.** Every reply must be valid JSON in the required format. A reply that isn't is shown as FAILED with a reason, never as a verdict. A failed judge has a **Try again** button.
 - **Your verdict:** after reading the rulings, pick your own verdict and see which judges agree with you. Nothing is saved.
 
-**Tribunal Analysis** checks the judges rather than the case:
+**Behind the Verdicts** checks the judges rather than the case:
 - **Fact-citation map:** which facts each judge relied on, for the current run and over all analysis runs.
 - **Verdict stability:** each judge ruled 5 times on the same arguments. Does it keep its verdict?
 - **Bias experiments:** does a judge's verdict move when the prosecution goes first (order bias), or when the advocates' names are hidden (speaker bias)?
@@ -62,7 +62,7 @@ Use three different judge models. A judge whose variable is missing fails on its
 
 ## Making the analysis report
 
-The Tribunal Analysis tab reads `analysis/report.json`. To make a new one, start the app and, in a second terminal, run:
+The Behind the Verdicts tab reads `analysis/report.json`. To make a new one, start the app and, in a second terminal, run:
 ```
 npm run analysis
 ```
