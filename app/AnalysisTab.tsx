@@ -1,5 +1,5 @@
 import { JUDGES, type JudgeId } from "@/lib/roles";
-import { factShare, majority, tally, type AnalysisReport, type Ruling, type Tally } from "@/lib/analysis";
+import { factShare, majority, readGrid, tally, type AnalysisReport, type CrossedGrid, type Ruling, type Tally } from "@/lib/analysis";
 import type { Fact } from "@/lib/facts";
 import type { Judge } from "@/lib/validate";
 
@@ -190,6 +190,85 @@ function Bias({ report }: { report: AnalysisReport }) {
   );
 }
 
+const GRID_READING: Record<ReturnType<typeof readGrid>, string> = {
+  incomplete: "Some cells have no valid ruling yet, so the grid can't be read yet.",
+  profile: "Each row keeps its verdict on every model: the philosophy (profile) decides, not the model.",
+  model: "Each column gives one verdict whatever the profile: the model decides, not the philosophy.",
+  both: "Every cell gives the same verdict, so neither the profile nor the model changes it here.",
+  mixed: "Neither rows nor columns are uniform: both the profile and the model affect the verdict.",
+};
+
+function ProfileByModel({ grid }: { grid: CrossedGrid | undefined }) {
+  return (
+    <section className="card">
+      <h2>Profile × model</h2>
+      <p className="hint">
+        Each judge normally runs on its own model, so a difference between judges could come from the philosophy or
+        from the model. Here every profile (row) runs on every judge model (column), all on the same four arguments.
+        If a <strong>row</strong> keeps its verdict across models, the philosophy decides. If a <strong>column</strong>{" "}
+        gives one verdict whatever the profile, the model decides.
+      </p>
+      {!grid ? (
+        <p className="empty-note">
+          Not run yet. Start the app and run <code>npm run analysis -- --crossed</code>.
+        </p>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="bias-table">
+              <thead>
+                <tr>
+                  <th scope="col">Profile ↓ · Model →</th>
+                  {JUDGES.map((m) => (
+                    <th scope="col" key={m.id}>
+                      {grid.models[m.id] ?? "model"}
+                      <span className="th-sub">{m.name.split(":")[0]}&apos;s model</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {JUDGES.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">{p.name}</th>
+                    {JUDGES.map((m) => {
+                      const rs = grid.cells[p.id]?.[m.id] ?? [];
+                      const t = tally(rs);
+                      const lead = majority(t);
+                      const own = p.id === m.id;
+                      return (
+                        <td key={m.id} className={own ? "own-cell" : ""}>
+                          {rs.length === 0 ? (
+                            <span className="th-sub">not run yet</span>
+                          ) : t.justified + t.notJustified === 0 ? (
+                            <span className="cell-failed">FAILED</span>
+                          ) : (
+                            <span className="cell-main">
+                              {short(lead.verdict)} {lead.count}/{t.justified + t.notJustified}
+                            </span>
+                          )}
+                          {own && <span className="th-sub">its own model</span>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>Reading:</strong> {GRID_READING[readGrid(grid)]}
+          </p>
+          <p className="hint">
+            {grid.runsPerCell} run per cell, one call at a time, {grid.pauseMs / 1000} s apart · {new Date(grid.generatedAt).toUTCString()}
+            {grid.stoppedEarly ? ` · Stopped early: ${grid.stoppedEarly} (free-tier limit). The other cells are not run yet.` : ""}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function FactReliance({ report }: { report: AnalysisReport }) {
   const shares = Object.fromEntries(
     JUDGES.map((j) => {
@@ -268,6 +347,7 @@ export default function AnalysisTab({ report, live }: { report: AnalysisReport |
           <Stability report={report} />
           <Bias report={report} />
           <FactReliance report={report} />
+          <ProfileByModel grid={report.crossed} />
         </>
       ) : (
         <section className="card">
@@ -288,7 +368,10 @@ export default function AnalysisTab({ report, live }: { report: AnalysisReport |
           </li>
           <li>
             Judges use different models (chosen to fit free-tier limits), so verdict differences may partly come from
-            the model, not only the philosophy.
+            the model, not only the philosophy. The <strong>Profile × model</strong> grid tests this
+            {report?.crossed && readGrid(report.crossed) !== "incomplete"
+              ? `: ${GRID_READING[readGrid(report.crossed)].charAt(0).toLowerCase()}${GRID_READING[readGrid(report.crossed)].slice(1)}`
+              : ", but it isn't complete yet."}
           </li>
           <li>The runs are few (free-tier limits). Treat a single flip as a warning sign, not as proof.</li>
           <li>

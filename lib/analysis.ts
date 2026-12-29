@@ -19,7 +19,38 @@ export type AnalysisReport = {
   advocatePositions: Record<string, string>;
   facts: Fact[];
   judges: Record<"judgeA" | "judgeB" | "judgeC", JudgeRuns>;
+  /** The profile × model grid (scripts/analysis.mjs --crossed), if it has been run. */
+  crossed?: CrossedGrid;
 };
+
+type JudgeKey = "judgeA" | "judgeB" | "judgeC";
+
+/** Rows: judge profiles. Columns: the judge models (by slot). All cells share one set of arguments. */
+export type CrossedGrid = {
+  generatedAt: string;
+  runsPerCell: number;
+  pauseMs: number;
+  note: string;
+  stoppedEarly: string | null;
+  advocateModel?: string;
+  models: Partial<Record<JudgeKey, string>>;
+  cells: Record<JudgeKey, Record<JudgeKey, Ruling[]>>;
+};
+
+/**
+ * What the grid shows so far. A row (profile) is "consistent" if every valid cell
+ * in it has the same verdict across models; a column (model) likewise across profiles.
+ * Needs every cell to have at least one valid ruling; otherwise "incomplete".
+ */
+export function readGrid(grid: CrossedGrid): "incomplete" | "profile" | "model" | "both" | "mixed" {
+  const keys: JudgeKey[] = ["judgeA", "judgeB", "judgeC"];
+  const lead = (rs: Ruling[]) => majority(tally(rs)).verdict;
+  const v = keys.map((p) => keys.map((m) => lead(grid.cells[p]?.[m] ?? [])));
+  if (v.flat().some((x) => x === null)) return "incomplete";
+  const rows = v.every((row) => new Set(row).size === 1);
+  const cols = keys.every((_, j) => new Set(v.map((row) => row[j])).size === 1);
+  return rows && cols ? "both" : rows ? "profile" : cols ? "model" : "mixed";
+}
 
 export type Tally = { justified: number; notJustified: number; failed: number; total: number };
 

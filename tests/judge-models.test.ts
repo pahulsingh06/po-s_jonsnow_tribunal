@@ -196,3 +196,17 @@ test("advocate try again: a reply that breaks SPEC §6 is FAILED, never a result
     globalThis.fetch = inner;
   }
 });
+
+test("profile × model grid: modelSlot runs a judge's profile on another configured judge model only", async () => {
+  const sheet = await chargeSheet();
+  const { body } = await retry({ chargeSheet: sheet, judge: "judgeA", advocates: fourArguments(), modelSlot: "judgeC" });
+  assert.equal(body.result.status, "done");
+  assert.equal(body.model, "model-c");
+  assert.deepEqual(modelsCalled, ["model-c"]);
+  for (const bad of ["gemini-pro", "advocates", 42]) {
+    const r = await retry({ chargeSheet: sheet, judge: "judgeA", advocates: fourArguments(), modelSlot: bad });
+    assert.equal(r.status, 400, String(bad));
+    assert.equal(r.body.error, "Unknown model slot");
+  }
+  assert.equal(modelsCalled.length, 1, "refused slots make no call");
+});

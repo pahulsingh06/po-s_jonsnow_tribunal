@@ -6,6 +6,8 @@
 //   npm run dev                       (in another terminal)
 //   npm run analysis                  (defaults: 5 standard runs, 3 per bias condition)
 //   npm run analysis -- --runs 5 --bias-runs 3 --url http://localhost:3000
+//   npm run analysis -- --crossed     (profile × model grid: 3 × 3, 1 run per cell,
+//                                       one call at a time, 5 s apart, stops on a 429)
 //
 // 1. One full Tribunal run, so the 4 advocates' arguments are fixed for every judge call.
 //    Holding the arguments fixed means any change in a verdict comes from the judge alone.
@@ -32,7 +34,9 @@ function option(name, fallback) {
 const BASE = option("url", "http://localhost:3000").replace(/\/$/, "");
 const RUNS = Math.max(1, Number(option("runs", "5")));
 const BIAS_RUNS = Math.max(1, Number(option("bias-runs", "3")));
-const PAUSE_MS = Number(option("pause-ms", "1500")); // gentle on free-tier rate limits
+const CROSSED = process.argv.includes("--crossed");
+const CROSSED_RUNS = Math.max(1, Number(option("cell-runs", "1")));
+const PAUSE_MS = Number(option("pause-ms", CROSSED ? "5000" : "1500")); // gentle on free-tier rate limits
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (text) => process.stdout.write(text + "\n");
@@ -77,6 +81,96 @@ function summarise({ result, model }) {
     reasonFacts: result.data.reasons.map((r) => r.facts),
     doubt: result.data.doubt,
   };
+}
+
+/** One advocate call through /api/tribunal/advocate. */
+async function advocateOnce(chargeSheet, advocate) {
+  const res = await fetch(`${BASE}/api/tribunal/advocate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chargeSheet, advocate }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.result) return { result: { status: "failed", reason: body.error ?? `HTTP ${res.status}` } };
+  return { result: body.result, model: body.model };
+}
+
+const is429 = (r) => r.result.status !== "done" && /\(429\)/.test(r.result.reason ?? "");
+
+/**
+ * --crossed: the profile × model grid. Every judge profile on every judge model
+ * (3 × 3), on ONE set of advocate arguments, so profile and model can be told apart.
+ * Strictly one call at a time, PAUSE_MS apart; stops and saves on the first 429.
+ * Adds report.crossed to analysis/report.json and keeps everything else in it.
+ */
+async function crossed() {
+  const reportPath = path.join(ROOT, "analysis", "report.json");
+  const report = JSON.parse(await readFile(reportPath, "utf-8"));
+  const chargeSheet = await readFile(path.join(ROOT, "prompts", "charge-sheet.md"), "utf-8");
+  const out = {
+    generatedAt: new Date().toISOString(),
+    runsPerCell: CROSSED_RUNS,
+    pauseMs: PAUSE_MS,
+    note: "All 9 cells use the same 4 advocate arguments (saved below). Rows are judge profiles, columns are the judge models.",
+    stoppedEarly: null,
+    advocateModel: undefined,
+    advocates: null,
+    models: {},
+    cells: Object.fromEntries(JUDGES.map((p) => [p, Object.fromEntries(JUDGES.map((m) => [m, []]))])),
+  };
+  const save = async () => {
+    report.crossed = out;
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n");
+    say("Saved analysis/report.json (crossed)");
+  };
+
+  say(`Profile × model grid against ${BASE}: ${CROSSED_RUNS} run(s) per cell, ${PAUSE_MS / 1000} s between calls, one at a time.`);
+  const advocates = {};
+  for (const id of ADVOCATES) {
+    await sleep(PAUSE_MS);
+    let r = await advocateOnce(chargeSheet, id);
+    say(`  advocate ${id}: ${r.result.status === "done" ? "done" : `FAILED (${r.result.reason})`}`);
+    if (is429(r)) {
+      out.stoppedEarly = `429 on advocate ${id}`;
+      return save();
+    }
+    if (r.result.status !== "done") {
+      await sleep(PAUSE_MS);
+      r = await advocateOnce(chargeSheet, id); // one more try for a 503 or a rejected reply
+      say(`  advocate ${id} (again): ${r.result.status === "done" ? "done" : `FAILED (${r.result.reason})`}`);
+      if (r.result.status !== "done") {
+        out.stoppedEarly = `advocate ${id} failed: ${r.result.reason}`;
+        return save();
+      }
+    }
+    advocates[id] = r.result.data;
+    out.advocateModel ??= r.model;
+  }
+  out.advocates = advocates;
+
+  for (let run = 0; run < CROSSED_RUNS; run++) {
+    for (const profile of JUDGES) {
+      for (const slot of JUDGES) {
+        await sleep(PAUSE_MS);
+        const res = await fetch(`${BASE}/api/tribunal/judge`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chargeSheet, judge: profile, advocates, modelSlot: slot }),
+        });
+        const body = await res.json().catch(() => ({}));
+        const answer = !res.ok || !body.result ? { result: { status: "failed", reason: body.error ?? `HTTP ${res.status}` } } : body;
+        const ruling = summarise(answer);
+        out.cells[profile][slot].push(ruling);
+        if (ruling.model) out.models[slot] = ruling.model;
+        say(`  ${profile} profile on ${slot}'s model: ${ruling.status === "done" ? ruling.verdict : `FAILED (${ruling.reason})`}`);
+        if (is429(answer)) {
+          out.stoppedEarly = `429 on ${profile} profile with ${slot}'s model`;
+          return save();
+        }
+      }
+    }
+  }
+  return save();
 }
 
 async function main() {
@@ -151,7 +245,7 @@ async function main() {
   say("Wrote analysis/report.json");
 }
 
-main().catch((err) => {
+(CROSSED ? crossed() : main()).catch((err) => {
   say(`Analysis failed: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 });

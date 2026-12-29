@@ -127,6 +127,7 @@ The page has two tabs: **Run the Trial** (the Tribunal itself) and **Behind the 
    - **Verdict stability:** N standard runs per judge (default 5): "Stable" or "Split", with that judge's verdict counts.
    - **Bias experiments:** per judge, the verdicts when the prosecution is shown first (order bias) and when the advocates' names are hidden but their sides kept (speaker bias), next to the standard runs, and whether the verdict moved (default 3 runs per condition).
    - **Fact-citation map, all analysis runs:** for each judge, how often each fact was cited.
+   - **Profile × model:** every judge profile on every judge model (3 × 3), all on one saved set of advocate arguments (`npm run analysis -- --crossed`: 1 run per cell, one call at a time, 5 s apart, stopping and saving on the first 429). Rows are profiles and columns are models. If each row keeps its verdict, the philosophy decides; if each column does, the model decides. Cells not run yet are shown as such, and FAILED cells as FAILED. The judge route accepts a `modelSlot` (`judgeA`, `judgeB` or `judgeC`) for this; a model name can't be sent.
    If there is no report yet, the tab says how to make one.
 4. Method and limits. Every number belongs to one judge; nothing combines the three verdicts.
 

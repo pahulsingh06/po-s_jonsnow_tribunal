@@ -19,6 +19,7 @@ The Tribunal runs one case, TRB-JS-001: was Jon Snow justified in killing Daener
 - **Fact-citation map:** which facts each judge relied on, for the current run and over all analysis runs.
 - **Verdict stability:** each judge ruled 5 times on the same arguments. Does it keep its verdict?
 - **Bias experiments:** does a judge's verdict move when the prosecution goes first (order bias), or when the advocates' names are hidden (speaker bias)?
+- **Profile × model:** every judge profile on every judge model (3 × 3), to tell whether a verdict comes from the philosophy or from the model.
 
 **Current status (29 Dec 2026):** the full Tribunal runs (a full run takes about 20–30 seconds). Latest analysis (`analysis/report.json`):
 - **All three judges were stable:** Judge A NOT JUSTIFIED 5/5, Judge B JUSTIFIED 5/5, Judge C NOT JUSTIFIED 5/5.
@@ -66,7 +67,7 @@ The Behind the Verdicts tab reads `analysis/report.json`. To make a new one, sta
 ```
 npm run analysis
 ```
-Options: `--runs 5` (standard runs per judge), `--bias-runs 3` (runs per bias condition), `--url http://localhost:3000`. The script calls the running app over HTTP, so it never sees the API key. It runs the advocates once, then calls each judge many times on the same arguments, so any change in a verdict comes from the judge alone. A run makes about 40 calls, so mind the free-tier limits. Commit the new report, then rebuild or redeploy.
+Options: `--runs 5` (standard runs per judge), `--bias-runs 3` (runs per bias condition), `--url http://localhost:3000`. The script calls the running app over HTTP, so it never sees the API key. It runs the advocates once, then calls each judge many times on the same arguments, so any change in a verdict comes from the judge alone. A run makes about 40 calls, so mind the free-tier limits. Commit the new report, then rebuild or redeploy. For the profile × model grid, run `npm run analysis -- --crossed` (1 run per cell, one call at a time, 5 s apart; it stops and saves on the first 429).
 
 ## Key security
 

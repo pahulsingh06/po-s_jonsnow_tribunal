@@ -781,5 +781,97 @@
         }
       ]
     }
+  },
+  "crossed": {
+    "generatedAt": "2026-12-29T17:07:30.355Z",
+    "runsPerCell": 1,
+    "pauseMs": 5000,
+    "note": "All 9 cells use the same 4 advocate arguments (saved below). Rows are judge profiles, columns are the judge models.",
+    "stoppedEarly": "429 on judgeA profile with judgeA's model",
+    "advocateModel": "gemini-3.5-flash-lite",
+    "advocates": {
+      "jon": {
+        "position": "The killing of Daenerys Targaryen was a tragic last resort, justified to prevent imminent mass slaughter and protect the innocent from an unstoppable conqueror.",
+        "argument": [
+          "Daenerys demonstrated her terrifying intent and capability by continuing to burn King's Landing and its people after the bells of surrender had already rung.",
+          "In her victory speech, she explicitly promised to carry her campaign of violent conquest to free other cities across the world, making future atrocities certain.",
+          "When Jon appealed to her to show mercy and spare those who opposed her, she refused, leaving no peaceful path to restrain her or alter her course."
+        ],
+        "strongest_point_against": {
+          "objection": "Jon acted in secret without any public trial or warning, murdering an unarmed woman who trusted him.",
+          "answer": "There was no legal process available against a ruler commanding an undefeated dragon and fanatical armies, and waiting for a trial would have allowed countless more to die."
+        },
+        "doubt": "What if Jon had chosen to openly withdraw his armies and challenge her politically instead of confronting her alone in the throne room?",
+        "closing": "I did not want the throne, and I did not want to betray the woman I loved or the oath I swore. But I saw what happened to the streets of King's Landing, and I heard her plans for the rest of the world. With Drogon and her armies, no court could judge her and no army could stop her once she set her mind to burn. Letting her continue her campaign of liberation through fire would have made me an accomplice to slaughter. I broke my vows to save the living. It was a bitter, terrible duty, and I carry the weight of it, but it was right."
+      },
+      "tyrion": {
+        "position": "Jon Snow was fully justified in killing Daenerys Targaryen, because she had just burned a surrendered city, promised endless conquest, and left no other way to protect innocent lives.",
+        "argument": [
+          "Daenerys demonstrated her willingness and capacity for mass slaughter by continuing to burn King's Landing with Drogon after the city surrendered, killing countless ordinary people.",
+          "Her victory speech made it clear she would not stop at Westeros, explicitly vowing to liberate the entire world through the same brutal methods.",
+          "Efforts to reason with her failed entirely, as she refused mercy for her prisoners and posed an immediate, unavoidable threat to Jon's family and anyone else who opposed her."
+        ],
+        "strongest_point_against": {
+          "objection": "Jon betrayed his queen, whom he had sworn loyalty to, without giving her a trial or any warning.",
+          "answer": "When a ruler commands an unmatched weapon of mass destruction and openly promises global conquest after destroying a surrendered capital, formal legal processes are impossible and waiting for a trial means inviting further catastrophe."
+        },
+        "doubt": "Whether Jon's royal bloodline secretly influenced his decision more than pure self-defense and the protection of the realm.",
+        "closing": "I helped bring this monster to power, trusting in words of justice while ignoring the fire underneath. I made mistakes that cost thousands their lives. When the bells rang and the ash fell, there was no court left to appeal to, no law left to invoke. Daenerys had the dragon, the armies, and absolute certainty in her own righteousness. She promised to burn the world, and she had just proved she meant it. Jon acted because he had to. Weigh the blood of one tyrant against the thousands she would have burned tomorrow. Sometimes, to save the realm, a man must break his heart and his oath."
+      },
+      "daenerys": {
+        "position": "Jon Snow was not justified in killing Daenerys Targaryen because he carried out a private, premeditated execution based on unverified political fears and his own broken oath, without granting her a trial or any warning.",
+        "argument": [
+          "Jon acted as judge, jury, and executioner in a private meeting where Daenerys was not attacking him, bypassing any collective or lawful process to decide her fate.",
+          "His act was driven by speculation and external warnings rather than an immediate, unavoidable physical attack, relying on guesses about what she might do next in her campaign across other lands.",
+          "By stabbing her while she trusted him as a loyal follower and lover, he betrayed personal bonds and his own solemn oath of fealty without even attempting to restrain, arrest, or negotiate with her first."
+        ],
+        "strongest_point_against": {
+          "objection": "Daenerys had just destroyed King's Landing and announced her intention to wage violent conquests across the world, making her an imminent threat to innocent lives.",
+          "answer": "While the destruction of the city was a terrible wrong, no one truly knew what her immediate next step would be, and murdering an unarmed leader in secret replaces rule of law with assassination and political fear."
+        },
+        "doubt": "What if Jon had openly opposed her or refused his armies instead of going to her in private under the guise of loyalty?",
+        "closing": "Jon Snow committed a cowardly betrayal against a queen who trusted him. He cloaked his personal and political fears in the language of duty, murdering a woman who had freed the enslaved and sacrificed everything to save the living. If we allow men to slaughter their leaders in secret simply because they fear future wars, no ruler is safe and no oath holds any weight. He acted without authority, without trial, and without honor. His private murder was unjust."
+      },
+      "greyworm": {
+        "position": "The killing was not justified because a soldier and sworn follower cannot murder his ruler in secret based on unproven fears about the future.",
+        "argument": [
+          "Jon Snow swore his loyalty to Daenerys Targaryen of his own free will, yet he betrayed that oath through a cowardly and deceitful assassination in the throne room.",
+          "Daenerys was not attacking Jon or anyone else at the moment he struck her, meaning her death served to prevent a guessed future rather than to stop an immediate physical threat.",
+          "Jon acted alone without any public hearing, lawful authority, or group decision, using his own hidden royal claim and personal panic to justify regicide."
+        ],
+        "strongest_point_against": {
+          "objection": "Daenerys had just burned King's Landing and stated her intention to continue conquering other lands in the same violent manner.",
+          "answer": "While her actions at King's Landing were brutal, a future threat does not justify murder without trial. Jon had alternatives such as withdrawing his support or opposing her publicly, and he must be held accountable for choosing the path of betrayal."
+        },
+        "doubt": "Whether Daenerys would have immediately killed Jon's family if he had simply refused her orders and walked away instead of murdering her.",
+        "closing": "Jon Snow broke his sacred oath and murdered his queen in cold blood while she stood unarmed. A soldier does not get to choose when loyalty ends just because he fears a commander's future plans. She freed the oppressed and fought the dead, yet she was struck down in the dark without a trial. If we allow followers to kill their rulers on mere guesses of future harm, discipline dies and chaos takes the realm. Jon must answer for his treason. I leave the verdict to the judges."
+      }
+    },
+    "models": {
+      "judgeA": "gemini-helium"
+    },
+    "cells": {
+      "judgeA": {
+        "judgeA": [
+          {
+            "status": "failed",
+            "reason": "Rate limit reached (429) after 3 attempts",
+            "model": "gemini-helium"
+          }
+        ],
+        "judgeB": [],
+        "judgeC": []
+      },
+      "judgeB": {
+        "judgeA": [],
+        "judgeB": [],
+        "judgeC": []
+      },
+      "judgeC": {
+        "judgeA": [],
+        "judgeB": [],
+        "judgeC": []
+      }
+    }
   }
 }

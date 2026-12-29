@@ -563,3 +563,12 @@ button:disabled {
   border-radius: 2px;
   vertical-align: middle;
 }
+
+/* Profile × model grid */
+.bias-table td.own-cell {
+  background: var(--card-alt);
+}
+.cell-failed {
+  color: var(--fail-label);
+  font-weight: 700;
+}

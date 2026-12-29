@@ -725,3 +725,43 @@ The words were agreed with the user. Using different models was a deliberate des
   - a reply with the wrong number of argument points comes back FAILED, never as a result
 - `npm test` 46/46 and `npm run build` pass.
 - Not clicked through in a browser by the agent.
+
+## 2026-12-29 · Profile × model grid (started; stopped on a 429)
+
+**Asked:** The user asked: to measure the judges fairly, shouldn't they run on the same model, or on all three models each (9 combinations)? If step 2 was done before 23:00, build the 9-combination test and run it locally:
+- 1 run per new combination first
+- 5 s between calls, no parallel calls
+- stop and save on any 429
+
+Step 2 was done at 22:36, so this went ahead.
+
+**The point:** the stability check is still valid as it stands, because it repeats one judge (one profile on one model) on fixed arguments. But *comparing* judges was confounded: Judge B is the only one to rule JUSTIFIED, and its profile and its model always changed together. Crossing all 3 profiles with all 3 models separates the two.
+
+**Done:**
+- `runJudge({ …, modelSlot })` and the judge route's optional `modelSlot`. It is limited to `judgeA`, `judgeB` or `judgeC`, the three models configured on the server, so a model name can never be sent. The page never sends it.
+- `npm run analysis -- --crossed`:
+  - Strictly sequential, 5 s apart, 1 run per cell by default.
+  - It stops and saves on the first 429, and keeps the rest of `analysis/report.json`.
+  - The saved report only had the advocates' positions, not their full arguments. So the script runs the 4 advocates one by one through the advocate route, saves those arguments in the report, and runs all 9 cells on them (13 calls). The 3 original combinations are run again too, because a grid with two different sets of arguments would not be a fair comparison.
+- Behind the Verdicts gets a new "Profile × model" grid (profiles × models, with each judge's own model marked) and a one-line reading:
+  - profile decides, model decides, neither, mixed, or "can't be read yet"
+  - cells not run show "not run yet"
+  - FAILED cells show FAILED, never a verdict
+  - the "Stopped early" reason is shown
+
+  The model caveat in "Method and limits" now points to the grid and says whether it is complete.
+- SPEC §7 and the README.
+
+**Run (2026-12-29, 22:37, local):** all 4 advocates succeeded. The first grid call (Judge A's profile on `gemini-helium`) returned **429 after 3 attempts**, so the script stopped and saved as instructed. `gemini-helium`'s free-tier quota is very likely used up for today after all of today's runs. The grid now shows that cell as FAILED and the other 8 as "not run yet". The 4 arguments are saved in `report.crossed.advocates`.
+
+**Checked:**
+- New tests:
+  - `modelSlot` runs a profile on another configured judge model and calls only that model
+  - unknown slots (including a raw model name) are refused with no call
+  - the grid reading (profile / model / both / mixed / incomplete) in `tests/analysis.test.ts`
+- `npm test` 49/49 and `npm run build` pass. The built page shows the grid, the "not run yet" cells and the stop reason.
+
+**Planned next:**
+- Once the quota resets (RPD resets at midnight Pacific time), rerun `npm run analysis -- --crossed` to fill the 9 cells.
+- Then consider 3 runs per cell. Teaching the script to reuse the saved arguments would save the 4 advocate calls.
+- If the rows stay uniform, the philosophy is what separates the judges. If the columns do, the model drives the verdicts.

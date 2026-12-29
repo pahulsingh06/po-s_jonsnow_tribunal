@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const problem = configProblem();
   if (problem) return Response.json({ error: problem }, { status: 500 });
 
-  let body: { chargeSheet?: unknown; judge?: unknown; advocates?: unknown; variant?: unknown };
+  let body: { chargeSheet?: unknown; judge?: unknown; advocates?: unknown; variant?: unknown; modelSlot?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -43,6 +43,12 @@ export async function POST(request: Request) {
   if (typeof variant !== "string" || !(VARIANTS as readonly string[]).includes(variant)) {
     return Response.json({ error: "Unknown variant" }, { status: 400 });
   }
+  // Optional, for the profile × model grid: one of the three configured judge models,
+  // by slot name only. A model name can't be sent; the page never sends this.
+  const modelSlot = body.modelSlot ?? judge;
+  if (typeof modelSlot !== "string" || !JUDGES.some((r) => r.id === modelSlot)) {
+    return Response.json({ error: "Unknown model slot" }, { status: 400 });
+  }
   const given = (body.advocates ?? {}) as Record<string, unknown>;
   const advocates = {} as Record<AdvocateId, Advocate>;
   for (const role of ADVOCATES) {
@@ -61,6 +67,7 @@ export async function POST(request: Request) {
       callModel,
       loadPrompt: readPrompt,
       variant: variant as Variant,
+      modelSlot: modelSlot as JudgeId,
     });
     if (result.status !== "done") console.error(`[tribunal] ${judge} failed (try again)`);
     const safe = result.status === "done" ? result : { status: result.status, reason: redact(result.reason) };

@@ -148,6 +148,11 @@ export async function runJudge(opts: {
   callModel: CallModel;
   loadPrompt: LoadPrompt;
   variant?: Variant;
+  /**
+   * Analysis only (the profile × model grid): run this judge's profile on another
+   * judge's configured model. Defaults to the judge's own model.
+   */
+  modelSlot?: JudgeId;
 }): Promise<Answer<Judge>> {
   const role = JUDGES.find((r) => r.id === opts.judge);
   if (!role) throw new Error("Unknown judge");
@@ -162,7 +167,7 @@ export async function runJudge(opts: {
   const facts = extractFacts(opts.chargeSheet);
   if (facts.length === 0) return { result: { status: "failed", reason: NO_FACTS_ERROR } };
   const check = { factIds: facts.map((f) => f.id), bookTitles: bookTitles(profile) };
-  return ask(prompt, JUDGE_SCHEMA, role.id, (text) => validateJudge(text, check), opts.callModel);
+  return ask(prompt, JUDGE_SCHEMA, opts.modelSlot ?? role.id, (text) => validateJudge(text, check), opts.callModel);
 }
 
 export async function runTribunal(opts: {
