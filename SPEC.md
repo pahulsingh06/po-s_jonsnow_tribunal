@@ -24,7 +24,7 @@ Out of scope:
 |---|---|
 | Framework | Next.js (App Router, TypeScript): front end and back end in one project |
 | LLM | Google Gemini API, free tier, through `@google/genai`. Called only from the server. Key in `GEMINI_API_KEY`; the advocates' model in `GEMINI_MODEL` (ID copied from Google AI Studio) |
-| Models | The 4 advocates share `GEMINI_MODEL`. Each judge has its **own** model: `GEMINI_MODEL_JUDGE_A`, `GEMINI_MODEL_JUDGE_B`, `GEMINI_MODEL_JUDGE_C`, set to three different Gemini models, so the judges' disagreement doesn't come from one model's blind spots. Every card shows the model that produced it. A judge whose variable is missing fails with "Server is missing GEMINI_MODEL_JUDGE_X"; it never borrows another model |
+| Models | The 4 advocates share `GEMINI_MODEL`. Each judge has its **own** model: `GEMINI_MODEL_JUDGE_A`, `GEMINI_MODEL_JUDGE_B`, `GEMINI_MODEL_JUDGE_C`, set to three different Gemini models, so the judges' disagreement doesn't come from one model's blind spots. Every card shows the model that produced it. A judge whose variable is missing fails with "Server is missing GEMINI_MODEL_JUDGE_X"; it never borrows another model. **Temporary (29 Dec 2026):** Judge A uses `gemini-3.1-flash-lite`, the same model as Judge C, because `gemini-helium` used up its free-tier daily quota (429). The plan is to restore three separate models after the quota resets |
 | Secrets | All keys and model IDs live in `.env.local` (and in Vercel's environment variables), which is never committed |
 | Hosting | Vercel |
 
