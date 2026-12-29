@@ -53,7 +53,7 @@ Shared files:
 2. **Advocates:** all 4 run in parallel. Each sees only its own profile, the evidence rules and the charge sheet. No advocate sees another advocate's argument.
 3. When all 4 advocates have succeeded, the **judges** run: all 3 in parallel. Each sees its own profile, the evidence rules, the charge sheet and all 4 arguments. **No judge ever sees another judge's ruling.**
 4. If any advocate fails, the judges do not run. Their boxes show "Not run: an advocate failed."
-5. **Try again:** a failed judge's box has a **Try again** button. It reruns that judge alone, on the same 4 arguments and charge sheet. Like every judge call, it sees no other judge's ruling.
+5. **Try again:** a failed advocate's card has a **Try again** button that reruns that advocate alone (its own profile, the evidence rules and the charge sheet). When all 4 advocates have then succeeded, the judges that were not run start automatically, each as its own call. A failed judge's box also has a **Try again** button. It reruns that judge alone, on the same 4 arguments and charge sheet. Like every judge call, it sees no other judge's ruling.
 6. The page shows the results.
 
 ## 6. Required outputs (JSON)
@@ -131,7 +131,7 @@ The page has two tabs: **Run the Trial** (the Tribunal itself) and **Behind the 
 4. Method and limits. Every number belongs to one judge; nothing combines the three verdicts.
 
 **Interaction model**
-- One text box and one **Run Tribunal** button. Besides these: the two tabs, a **Try again** button on a failed judge, and the two **Your verdict** buttons.
+- One text box and one **Run Tribunal** button. Besides these: the two tabs, a **Try again** button on a failed advocate or judge, and the two **Your verdict** buttons.
 - The button is disabled while a run is in progress or when the box is empty.
 
 **Feedback**

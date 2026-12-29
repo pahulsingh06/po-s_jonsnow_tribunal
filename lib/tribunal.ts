@@ -120,6 +120,24 @@ async function loadShared(loadPrompt: LoadPrompt) {
 }
 
 /**
+ * One advocate on its own: its profile, the evidence rules and the charge sheet only.
+ * Used by the full run and by "Try again" on a failed advocate.
+ */
+export async function runAdvocate(opts: {
+  advocate: AdvocateId;
+  chargeSheet: string;
+  callModel: CallModel;
+  loadPrompt: LoadPrompt;
+}): Promise<Answer<Advocate>> {
+  const role = ADVOCATES.find((r) => r.id === opts.advocate);
+  if (!role) throw new Error("Unknown advocate");
+  const { evidenceRules, advocateFormat } = await loadShared(opts.loadPrompt);
+  const profile = await opts.loadPrompt(role.profile);
+  const prompt = buildAdvocatePrompt({ evidenceRules, profile, outputFormat: advocateFormat }, opts.chargeSheet);
+  return ask(prompt, ADVOCATE_SCHEMA, "advocates", validateAdvocate, opts.callModel);
+}
+
+/**
  * One judge on its own: its profile, the charge sheet and the 4 arguments only.
  * Used by the full run, by "Try again" on a failed judge, and by the analysis script.
  */
@@ -158,15 +176,11 @@ export async function runTribunal(opts: {
 }> {
   const { chargeSheet, callModel, loadPrompt, emit } = opts;
 
-  const { evidenceRules, advocateFormat } = await loadShared(loadPrompt);
-
   // Phase 1: the 4 advocates, in parallel. Each sees only its own profile.
   const advocateEntries = await Promise.all(
     ADVOCATES.map(async (role) => {
-      const profile = await loadPrompt(role.profile);
-      const prompt = buildAdvocatePrompt({ evidenceRules, profile, outputFormat: advocateFormat }, chargeSheet);
       emit({ type: "status", role: role.id, status: "running" });
-      const { result, model } = await ask(prompt, ADVOCATE_SCHEMA, "advocates", validateAdvocate, callModel);
+      const { result, model } = await runAdvocate({ advocate: role.id, chargeSheet, callModel, loadPrompt });
       emit({ type: "result", role: role.id, result, model });
       return [role.id, result] as const;
     }),

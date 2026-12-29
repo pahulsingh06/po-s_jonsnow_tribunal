@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/tribunal": ["./prompts/**/*"],
     "/api/tribunal/judge": ["./prompts/**/*"],
+    "/api/tribunal/advocate": ["./prompts/**/*"],
     "/": ["./prompts/**/*", "./analysis/**/*"],
   },
 };

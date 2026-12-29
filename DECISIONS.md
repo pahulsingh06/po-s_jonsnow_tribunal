@@ -704,3 +704,24 @@ The words were agreed with the user. Using different models was a deliberate des
 - Live, with 2 full runs on the local server (judge models given on the command line as before), all 7 roles succeeded both times. The 8 closings were 91–108 words: Jon 102/96, Tyrion 108/95, Daenerys 104/105, Grey Worm 91/98.
 
 **Open issues:** free-tier 503s can still fail an advocate (3 of 6 full runs earlier today), and the only fix is to run again. A "Try again" button for a failed advocate was suggested but not asked for.
+
+## 2026-12-29 · Tag v1-submission; "Try again" on a failed advocate
+
+**Asked:** Tag the current commit as `v1-submission` and push the tag. Then add "Try again" on failed advocates only. It reruns that advocate, and the judges run once all 4 have succeeded.
+
+**Done:**
+- Annotated tag `v1-submission` on `ac6310c` (the last commit before this change), pushed to GitHub.
+- `lib/tribunal.ts`: new `runAdvocate()` (its own profile, the evidence rules and the charge sheet only). The full run now uses it too.
+- New route `app/api/tribunal/advocate`, which takes `{ chargeSheet, advocate }` and returns `{ result, model }`. It refuses unknown advocates and sheets without agreed facts. Reasons are redacted and the model ID is checked, as in the judge route.
+- Page: a failed advocate card has **Try again**, hidden while a full run is in progress, and shows "running…" while it retries. When all 4 advocates have succeeded, the judges that were "Not run" start automatically, each through the existing judge route as its own call, seeing only the 4 arguments. A retry that finishes later still sees the results of other retries.
+- SPEC §5.5 and §7.
+
+**Why:** a single 503 on one advocate used to throw away the other three arguments and all three judges (seen on the live site today: Jon failed with "Provider overloaded (503)"). Now one call fixes it.
+
+**Checked:**
+- New tests in `tests/judge-models.test.ts`:
+  - one call, on `GEMINI_MODEL`, sending Tyrion's own profile and not Jon's
+  - unknown advocate and no-facts sheet refused, with no call made
+  - a reply with the wrong number of argument points comes back FAILED, never as a result
+- `npm test` 46/46 and `npm run build` pass.
+- Not clicked through in a browser by the agent.

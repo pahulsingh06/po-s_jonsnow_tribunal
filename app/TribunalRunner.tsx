@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ADVOCATES, JUDGES, type AdvocateId, type JudgeId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
 import type { Advocate, Judge } from "@/lib/validate";
@@ -28,7 +28,7 @@ function StatusChip({ name, status }: { name: string; status: Status }) {
   );
 }
 
-function FailedCard({ name, reason }: { name: string; reason: string }) {
+function FailedCard({ name, reason, onRetry }: { name: string; reason: string; onRetry?: () => void }) {
   return (
     <div className="card failed-card">
       <p className="failed-label">FAILED</p>
@@ -36,6 +36,11 @@ function FailedCard({ name, reason }: { name: string; reason: string }) {
         <strong>{name}</strong>
       </p>
       <p>{reason}</p>
+      {onRetry && (
+        <button type="button" className="retry-button" onClick={onRetry}>
+          Try again
+        </button>
+      )}
     </div>
   );
 }
@@ -68,11 +73,23 @@ function AdvocateCard({ name, side, data, model }: { name: string; side: string;
   );
 }
 
-function AdvocateSlot({ id, states }: { id: AdvocateId; states: States }) {
+function AdvocateSlot({ id, states, onRetry }: { id: AdvocateId; states: States; onRetry?: (id: AdvocateId) => void }) {
   const role = ADVOCATES.find((r) => r.id === id)!;
   const s = states[id];
   if (s.status === "done") return <AdvocateCard name={role.name} side={role.side} data={s.data as Advocate} model={s.model} />;
-  if (s.status === "failed") return <FailedCard name={role.name} reason={s.reason ?? ""} />;
+  if (s.status === "failed") {
+    return <FailedCard name={role.name} reason={s.reason ?? ""} onRetry={onRetry ? () => onRetry(id) : undefined} />;
+  }
+  if (s.status === "running") {
+    return (
+      <div className="card pending-box">
+        <p>
+          <strong>{role.name}</strong>
+        </p>
+        <p className="hint">running…</p>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -117,8 +134,45 @@ export default function TribunalRunner({
   }
 
   /** "Try again" on one failed judge: reruns that judge alone on the same 4 arguments. */
-  async function retryJudge(id: JudgeId) {
-    const advocates = currentArguments();
+  // The latest rendered states, so a "Try again" that finishes later sees other retries' results.
+  const statesRef = useRef(states);
+  statesRef.current = states;
+
+  /**
+   * "Try again" on one failed advocate: reruns that advocate alone. If all 4 have
+   * then succeeded, the judges that were not run start, each as its own call.
+   */
+  async function retryAdvocate(id: AdvocateId) {
+    setRole(id, { status: "running" });
+    let next: RoleState;
+    try {
+      const res = await fetch("/api/tribunal/advocate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chargeSheet: ranWith, advocate: id }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.result) next = { status: "failed", reason: body?.error ?? `Request failed (HTTP ${res.status})` };
+      else if (body.result.status === "done") next = { status: "done", data: body.result.data, model: body.model };
+      else next = { status: "failed", reason: body.result.reason, model: body.model };
+    } catch {
+      next = { status: "failed", reason: "Could not reach the server. Check your connection and try again." };
+    }
+    setRole(id, next);
+    if (next.status !== "done") return;
+    const latest = { ...statesRef.current, [id]: next };
+    const args = {} as Record<AdvocateId, Advocate>;
+    for (const r of ADVOCATES) {
+      if (latest[r.id].status !== "done") return; // judges wait until all 4 succeed
+      args[r.id] = latest[r.id].data as Advocate;
+    }
+    for (const j of JUDGES) {
+      if (latest[j.id].status === "not_run" || latest[j.id].status === "waiting") void retryJudge(j.id, args);
+    }
+  }
+
+  async function retryJudge(id: JudgeId, given?: Record<AdvocateId, Advocate>) {
+    const advocates = given ?? currentArguments();
     if (!advocates) return;
     setRole(id, { status: "running" });
     try {
@@ -246,13 +300,13 @@ export default function TribunalRunner({
           <div className="columns">
             <div className="column">
               <h3 className="column-title">Defence</h3>
-              <AdvocateSlot id="jon" states={states} />
-              <AdvocateSlot id="tyrion" states={states} />
+              <AdvocateSlot id="jon" states={states} onRetry={running ? undefined : retryAdvocate} />
+              <AdvocateSlot id="tyrion" states={states} onRetry={running ? undefined : retryAdvocate} />
             </div>
             <div className="column">
               <h3 className="column-title">Prosecution</h3>
-              <AdvocateSlot id="daenerys" states={states} />
-              <AdvocateSlot id="greyworm" states={states} />
+              <AdvocateSlot id="daenerys" states={states} onRetry={running ? undefined : retryAdvocate} />
+              <AdvocateSlot id="greyworm" states={states} onRetry={running ? undefined : retryAdvocate} />
             </div>
           </div>
         </section>
