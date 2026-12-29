@@ -286,6 +286,10 @@ export default function AnalysisTab({ report, live }: { report: AnalysisReport |
             The report comes from <code>scripts/analysis.mjs</code>. It runs the advocates once, then calls each judge
             many times on those same arguments, so any change comes from the judge alone.
           </li>
+          <li>
+            Judges use different models (chosen to fit free-tier limits), so verdict differences may partly come from
+            the model, not only the philosophy.
+          </li>
           <li>The runs are few (free-tier limits). Treat a single flip as a warning sign, not as proof.</li>
           <li>
             &quot;Names hidden&quot; can&apos;t hide everything: an advocate who argues in the first person may still

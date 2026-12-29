@@ -677,3 +677,15 @@ All pass. A first heat-map range dropped to 3.49 around 50%, so it was narrowed.
 **Done:** renamed the tab label, the tab's heading, SPEC §7, the README, and the comments in `lib/analysis.ts` and `scripts/analysis.mjs`. Earlier DECISIONS.md entries keep the old name as history.
 
 **Checked:** no "Tribunal Analysis" is left in `app/`, `lib/`, `scripts/`, SPEC or README. The built page shows "Behind the Verdicts". `npm run build` and `npm test` (43/43) pass.
+
+## 2026-12-29 · Caveat: the judges' models differ
+
+**Asked:** Record that the judges use different models, so verdict differences may partly come from the model and not only the philosophy.
+
+**Note:** Judges use different models (chosen to fit free-tier limits), so verdict differences may partly come from the model, not only the philosophy.
+
+The words were agreed with the user. Using different models was a deliberate design choice, so the judges don't share one model's blind spots. The free-tier limits decided *which* models: the larger Flash models timed out or were overloaded (see "Choosing the judge models" above). The trade-off is that the analysis can't fully separate the profile from the model. For example, Judge B (Mill, `gemini-3.5-flash-lite`) is the only one to rule JUSTIFIED. That fits a harm-based profile, but part of it may be the model. A fair test would run all three profiles on one model, or one profile on all three models. This is not done yet, because of the free-tier quota.
+
+**Done:** the same sentence is now in "Method and limits" on the Behind the Verdicts tab, so visitors see it too.
+
+**Checked:** `npm run build` and `npm test` (43/43) pass. The built page contains the sentence.
