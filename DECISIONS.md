@@ -815,3 +815,11 @@ I added the "one run, hint not proof" wording so the page doesn't claim more tha
 - GitHub description: the `gh` CLI isn't installed here, and the agent did not take the GitHub token from the credential manager. The user sets the description in the repository settings.
 
 **Checked:** `npm run build` and `npm test` pass.
+
+## 2026-12-29 · README live link set to the public production address
+
+**Asked:** Point the README's "Live app" line at the public address.
+
+**Done:** "Live app" is now https://po-s-jonsnow-tribunal.vercel.app/ (Vercel's production address for the project). The deployment-specific address used before sends visitors who are not logged into Vercel to a Vercel login page (Deployment Protection), so it is not publicly accessible.
+
+**Checked:** without logging in, https://po-s-jonsnow-tribunal.vercel.app/ answers 200 and serves the current version (Behind the Verdicts, the Profile × model grid and the Judge A note are on the page).
