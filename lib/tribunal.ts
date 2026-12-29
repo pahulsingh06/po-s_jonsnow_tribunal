@@ -41,6 +41,15 @@ export type TribunalEvent =
 
 export type Prompt = { system: string; input: string };
 
+/**
+ * How the 4 arguments are shown to a judge. "standard" is the normal order
+ * (defence first, with names). The other two exist only for the bias experiments
+ * in the analysis tab: "reversed" puts the prosecution first, and "anonymous"
+ * hides the advocates' names (sides are kept).
+ */
+export type Variant = "standard" | "reversed" | "anonymous";
+export const VARIANTS: readonly Variant[] = ["standard", "reversed", "anonymous"];
+
 /** Advocate prompt: system = evidence rules + own profile + output format; input = charge sheet. */
 export function buildAdvocatePrompt(
   parts: { evidenceRules: string; profile: string; outputFormat: string },
@@ -61,12 +70,14 @@ export function buildJudgePrompt(
   parts: { evidenceRules: string; profile: string; outputFormat: string; inputTemplate: string },
   chargeSheet: string,
   advocates: Record<AdvocateId, Advocate>,
+  variant: Variant = "standard",
 ): Prompt {
   for (const slot of ["{{charge_sheet}}", "{{facts}}", "{{arguments}}"]) {
     if (!parts.inputTemplate.includes(slot)) throw new Error(`judge-input.md is missing ${slot}`);
   }
-  const args = ADVOCATES.map((role) => ({
-    advocate: role.name,
+  const order = variant === "reversed" ? [...ADVOCATES].reverse() : [...ADVOCATES];
+  const args = order.map((role, i) => ({
+    advocate: variant === "anonymous" ? `Advocate ${i + 1}` : role.name,
     side: role.side,
     ...advocates[role.id],
   }));
@@ -118,6 +129,7 @@ export async function runJudge(opts: {
   advocates: Record<AdvocateId, Advocate>;
   callModel: CallModel;
   loadPrompt: LoadPrompt;
+  variant?: Variant;
 }): Promise<Answer<Judge>> {
   const role = JUDGES.find((r) => r.id === opts.judge);
   if (!role) throw new Error("Unknown judge");
@@ -127,6 +139,7 @@ export async function runJudge(opts: {
     { evidenceRules: shared.evidenceRules, profile, outputFormat: shared.judgeFormat, inputTemplate: shared.judgeInput },
     opts.chargeSheet,
     opts.advocates,
+    opts.variant ?? "standard",
   );
   const facts = extractFacts(opts.chargeSheet);
   if (facts.length === 0) return { result: { status: "failed", reason: NO_FACTS_ERROR } };

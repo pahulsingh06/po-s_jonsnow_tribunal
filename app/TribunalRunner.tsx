@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ADVOCATES, JUDGES, type AdvocateId, type JudgeId, type RoleId } from "@/lib/roles";
 import type { TribunalEvent } from "@/lib/tribunal";
 import type { Advocate, Judge } from "@/lib/validate";
 import { extractFacts } from "@/lib/facts";
+import type { LiveRun } from "./AnalysisTab";
 import VerdictBox from "./VerdictBox";
+import YourVerdict from "./YourVerdict";
 
 type Status = "waiting" | "running" | "done" | "failed" | "not_run";
 type RoleState = { status: Status; data?: unknown; reason?: string; model?: string };
@@ -74,13 +76,22 @@ function AdvocateSlot({ id, states }: { id: AdvocateId; states: States }) {
   return null;
 }
 
-export default function TribunalRunner({ initialChargeSheet }: { initialChargeSheet: string }) {
+export default function TribunalRunner({
+  initialChargeSheet,
+  onJudges,
+}: {
+  initialChargeSheet: string;
+  /** Called with the judges' latest state, for the analysis tab's live fact map. */
+  onJudges?: (run: LiveRun) => void;
+}) {
   const [chargeSheet, setChargeSheet] = useState(initialChargeSheet);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [states, setStates] = useState<States>(initialStates);
   // The charge sheet the last run used, so "Try again" judges the same case.
   const [ranWith, setRanWith] = useState(initialChargeSheet);
+  // Starts a fresh "Your verdict" on every new run.
+  const [runCount, setRunCount] = useState(0);
 
   const empty = chargeSheet.trim().length === 0;
   const setRole = (id: RoleId, next: RoleState) => setStates((prev) => ({ ...prev, [id]: next }));
@@ -130,6 +141,7 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
   }
 
   async function run() {
+    setRunCount((n) => n + 1);
     setRanWith(chargeSheet);
     setRunning(true);
     setError(null);
@@ -182,6 +194,14 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
   }
 
   const facts = extractFacts(ranWith);
+  const judgeStates = Object.fromEntries(
+    JUDGES.map((r) => [r.id, { status: states[r.id].status, data: states[r.id].data as Judge | undefined, model: states[r.id].model }]),
+  ) as LiveRun["judges"];
+  const judgesKey = JSON.stringify(judgeStates);
+  useEffect(() => {
+    onJudges?.({ facts: extractFacts(ranWith), judges: JSON.parse(judgesKey) });
+  }, [judgesKey, ranWith, onJudges]);
+  const anyJudgeDone = JUDGES.some((r) => states[r.id].status === "done");
   const anyArgument = ADVOCATES.some((r) => ["done", "failed"].includes(states[r.id].status));
   const judgesStarted = JUDGES.some((r) => states[r.id].status !== "waiting");
 
@@ -262,6 +282,15 @@ export default function TribunalRunner({ initialChargeSheet }: { initialChargeSh
             The verdicts are separate and are not combined. The final judgment is yours.
           </p>
         </section>
+      )}
+
+      {anyJudgeDone && !running && (
+        <YourVerdict
+          key={ranWith + String(runCount)}
+          judges={Object.fromEntries(
+            JUDGES.map((r) => [r.id, { status: states[r.id].status, verdict: (states[r.id].data as Judge | undefined)?.verdict }]),
+          ) as Record<JudgeId, { status: string; verdict?: Judge["verdict"] }>}
+        />
       )}
     </>
   );

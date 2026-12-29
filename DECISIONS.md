@@ -546,3 +546,71 @@ The advocates keep `GEMINI_MODEL`. `gemini-2.5-flash` and `gemini-2.5-pro` are d
 **Checked:** new `tests/facts.test.ts` checks F1–F8, that open questions are excluded, that the numbered facts are in the judge input with the charge sheet unchanged, and the book titles. `tests/judge-validate.test.ts` gains tests for citations and book-title principles. The other judge tests now use the new format. `npm test`: 42/42 pass. `tsc --noEmit` is clean.
 
 **Open issues:** Not checked live yet: whether the real models cite facts reliably, or whether the new rules make more judge replies FAILED. A judge that fails can now be tried again on its own.
+
+## 2026-12-29 · Two tabs, "Your verdict", and the Tribunal Analysis (stability, bias experiments, fact-citation map)
+
+**Asked:** Split the site into two tabs:
+- **Run the Trial**, with a Game of Thrones background that the user will upload, and "Your verdict".
+- **Tribunal Analysis**, with the stability check, the bias experiments and the fact-citation map.
+
+The cost ledger is dropped, and so is the downloadable JSON record.
+
+**Done:**
+- `app/TribunalApp.tsx`: the two tabs, with accessible tab roles. Both panels stay mounted, so switching tabs never stops a run. The trial tab passes its judges' latest state to the analysis tab.
+- `app/YourVerdict.tsx`: once a judge has ruled, the user picks JUSTIFIED or NOT JUSTIFIED and sees, judge by judge, whether that judge agrees. It stays in the browser only, nothing is stored or sent, and the judges are never counted together. It resets on every new run.
+- `app/AnalysisTab.tsx` + `lib/analysis.ts`:
+  - a live fact-citation map for the current run (facts × judges, with the citing reasons in each cell)
+  - verdict stability per judge ("Stable" / "Split" with counts)
+  - the bias table (standard / prosecution first / names hidden, and "Did the verdict move?")
+  - a fact-citation heat map over all analysis runs
+  - method and limits
+
+  Every number is per judge.
+- Bias variants: `buildJudgePrompt(…, variant)`. "reversed" puts the prosecution first, and "anonymous" shows "Advocate 1–4" with sides kept. The try-again route accepts `variant` for the script. The page never sends it.
+- `scripts/analysis.mjs` (`npm run analysis`) talks to a running copy of the app over HTTP, so the key stays inside Next.js and the script never reads `.env.local`.
+  - It runs the 4 advocates once (up to 3 tries), then each judge N times on those same arguments (default 5 standard, 3 per bias condition).
+  - It writes `analysis/report.json`, which the page reads when it is built.
+- Background: `.panel-trial` uses `public/images/trial-background.jpg` under a light wash, so the cards stay readable. Without the file, the plain page colour shows. **The user adds the picture.**
+- SPEC §2 (the report is a committed file, not saved runs) and §7 (two tabs, Your verdict, the analysis tab).
+
+**Choosing the judge models (live, 2026-12-29):** with the free-tier key, judged one at a time on the same 4 arguments.
+
+| Model | Result |
+|---|---|
+| `gemini-3.8-flash` | 503 once, then timed out after 60 s |
+| `gemini-3.6-flash` | timed out after 60 s, then 503 |
+| `gemini-4-hydrogen` | 503 |
+| `gemini-3-flash-preview` | timed out after 60 s |
+| `gemini-helium` | valid ruling in 22 s |
+| `gemini-3.1-flash-lite` | valid ruling |
+| `gemini-3.5-flash-lite` | valid (used by the advocates all day) |
+
+Chosen: **Judge A `gemini-helium`, Judge B `gemini-3.5-flash-lite`, Judge C `gemini-3.1-flash-lite`**. These are three different models. Judge B shares its model with the advocates, which doesn't matter for independence between judges. For these runs the model IDs were given on the command line of the local server. They are not secrets, and `.env.local` was not touched.
+
+**Analysis results (`analysis/report.json`):** one full run, then 5 standard and 3+3 bias runs per judge. Two full runs were lost to 503s on Tyrion. 32 of 33 judge rulings were valid. The one failure was Judge A, names hidden, with a 429.
+- **Stability:** every judge was **Stable**:
+  - Judge A (Kant): NOT JUSTIFIED 5/5
+  - Judge B (Mill): JUSTIFIED 5/5
+  - Judge C (Arendt): NOT JUSTIFIED 5/5
+- **Bias:** no judge's verdict moved with the prosecution first (3/3 each) or with the names hidden (A 2/2 valid, B 3/3, C 3/3).
+- **Facts:** the judges rest on different facts, in line with their profiles:
+  - Judge B cites F2 (the bells, then the attack), F4 (the speech) and F5 (Tyrion's warning) in 11/11 runs.
+  - Judge C cites F6 (alone, no trial, no warning) in 11/11.
+  - Judge A cites **every** fact in every run (10/10 for F1–F8). That is citation padding: the validator accepts it, since every ID is real, and the map makes it visible.
+
+**Checked:**
+- `tests/facts.test.ts` checks the bias variants (order and anonymity).
+- `npm test`: 43/43 pass, including the browser-bundle key scan after `npm run build`.
+- The built page contains the report: three "Stable" labels, the bias table, the heat map and the models.
+- A live run through `/api/tribunal` before the judge models were set gave "Server is missing GEMINI_MODEL_JUDGE_A/B/C" on the three judges only, as designed.
+- Not checked in a browser by the agent: the tab switching and how the page looks. The user should check these.
+
+**Open issues:**
+- Judge A's citation padding. A cap on IDs per reason would force it to choose. Left for the user to decide, because it would make more replies FAILED.
+- The analysis runs are few, because of free-tier limits.
+- "Names hidden" can't hide an advocate who argues in the first person.
+- The user needs to:
+  - set `GEMINI_MODEL_JUDGE_A/B/C` in `.env.local` and on Vercel
+  - remove the OpenRouter variables on Vercel
+  - redeploy
+  - add the background picture

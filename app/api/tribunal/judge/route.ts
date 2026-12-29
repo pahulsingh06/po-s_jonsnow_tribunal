@@ -6,14 +6,14 @@ import { readPrompt } from "../../../../lib/prompts.ts";
 import { safeModel } from "../../../../lib/safe-model.ts";
 import { redact } from "../../../../lib/secrets.ts";
 import { extractFacts, NO_FACTS_ERROR } from "../../../../lib/facts.ts";
-import { runJudge } from "../../../../lib/tribunal.ts";
+import { runJudge, VARIANTS, type Variant } from "../../../../lib/tribunal.ts";
 import { validateAdvocate, type Advocate } from "../../../../lib/validate.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 90; // one judge: up to 60 s, plus overhead
 
 /**
- * POST { chargeSheet, judge, advocates } → { result, model? }.
+ * POST { chargeSheet, judge, advocates, variant? } → { result, model? }.
  * The 4 arguments come back from the browser, so each one is validated again
  * exactly like a model reply; anything else in the body is ignored. The judge
  * sees no other judge's ruling: there is no field for one.
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const problem = configProblem();
   if (problem) return Response.json({ error: problem }, { status: 500 });
 
-  let body: { chargeSheet?: unknown; judge?: unknown; advocates?: unknown };
+  let body: { chargeSheet?: unknown; judge?: unknown; advocates?: unknown; variant?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -38,6 +38,11 @@ export async function POST(request: Request) {
   if (typeof judge !== "string" || !JUDGES.some((r) => r.id === judge)) {
     return Response.json({ error: "Unknown judge" }, { status: 400 });
   }
+  // Optional, for the bias experiments in scripts/analysis.mjs; the page never sends it.
+  const variant = body.variant ?? "standard";
+  if (typeof variant !== "string" || !(VARIANTS as readonly string[]).includes(variant)) {
+    return Response.json({ error: "Unknown variant" }, { status: 400 });
+  }
   const given = (body.advocates ?? {}) as Record<string, unknown>;
   const advocates = {} as Record<AdvocateId, Advocate>;
   for (const role of ADVOCATES) {
@@ -49,7 +54,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { result, model } = await runJudge({ judge: judge as JudgeId, chargeSheet, advocates, callModel, loadPrompt: readPrompt });
+    const { result, model } = await runJudge({
+      judge: judge as JudgeId,
+      chargeSheet,
+      advocates,
+      callModel,
+      loadPrompt: readPrompt,
+      variant: variant as Variant,
+    });
     if (result.status !== "done") console.error(`[tribunal] ${judge} failed (try again)`);
     const safe = result.status === "done" ? result : { status: result.status, reason: redact(result.reason) };
     const shownModel = safeModel(model);

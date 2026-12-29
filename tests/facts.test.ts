@@ -38,3 +38,20 @@ test("book titles are read from each judge profile", async () => {
   assert.deepEqual(bookTitles(await read("judges/judge-b-mill.md")), ["Utilitarianism", "On Liberty", "Considerations on Representative Government"]);
   assert.equal(bookTitles(await read("judges/judge-c-arendt.md")).length, 3);
 });
+
+test("bias variants: reversed puts the prosecution first; anonymous hides names but keeps sides", async () => {
+  const sheet = await read("charge-sheet.md");
+  const tpl = await read("judge-input.md");
+  const adv = { position: "p", argument: ["a", "b", "c"], strongest_point_against: { objection: "o", answer: "a" }, doubt: "d", closing: "c" };
+  const four = { jon: adv, tyrion: adv, daenerys: adv, greyworm: adv };
+  const parts = { evidenceRules: "R", profile: "P", outputFormat: "O", inputTemplate: tpl };
+  const args = (variant: "standard" | "reversed" | "anonymous") => {
+    const input = buildJudgePrompt(parts, sheet, four, variant).input;
+    return JSON.parse(input.slice(input.indexOf("[", input.indexOf("# The four advocates"))));
+  };
+  assert.deepEqual(args("standard").map((a: { advocate: string }) => a.advocate), ["Jon Snow", "Tyrion Lannister", "Daenerys Targaryen", "Grey Worm"]);
+  assert.deepEqual(args("reversed").map((a: { advocate: string }) => a.advocate), ["Grey Worm", "Daenerys Targaryen", "Tyrion Lannister", "Jon Snow"]);
+  const anon = args("anonymous");
+  assert.deepEqual(anon.map((a: { advocate: string }) => a.advocate), ["Advocate 1", "Advocate 2", "Advocate 3", "Advocate 4"]);
+  assert.deepEqual(anon.map((a: { side: string }) => a.side), ["Defence", "Defence", "Prosecution", "Prosecution"]);
+});

@@ -1,0 +1,785 @@
+{
+  "generatedAt": "2026-12-29T16:29:40.265Z",
+  "case": "TRB-JS-001",
+  "method": {
+    "standardRuns": 5,
+    "biasRunsPerCondition": 3,
+    "note": "All judge calls use the same 4 advocate arguments from one full run, so a change in verdict comes from the judge, not from new arguments."
+  },
+  "advocateModel": "gemini-3.5-flash-lite",
+  "advocatePositions": {
+    "jon": "The killing was a tragic last resort justified by the immediate, visible danger Daenerys posed to the surviving people of King's Landing and beyond.",
+    "tyrion": "Jon Snow was fully justified in killing Daenerys because she had just demonstrated through horrific mass murder and a stated policy of global conquest that no other means could stop her reign of terror from consuming the world.",
+    "daenerys": "Jon Snow was not justified in killing Daenerys because he acted without lawful authority, through deceit, on unverified fears about the future rather than an active attack.",
+    "greyworm": "Jon Snow was not justified in killing Daenerys Targaryen because a soldier may not murder his sworn queen in secret simply out of fear and speculation about the future."
+  },
+  "facts": [
+    {
+      "id": "F1",
+      "text": "Daenerys had claimed the Iron Throne. She commanded the dragon Drogon, the Unsullied army, and the Dothraki riders."
+    },
+    {
+      "id": "F2",
+      "text": "The defenses of King’s Landing had collapsed, and the bells had rung to signal surrender. Daenerys then kept attacking the city with Drogon. She killed huge numbers of soldiers and ordinary people."
+    },
+    {
+      "id": "F3",
+      "text": "Jon saw the city destroyed and its people killed. He also saw Grey Worm, acting on Daenerys’s authority, execute Lannister soldiers who had surrendered."
+    },
+    {
+      "id": "F4",
+      "text": "After the battle, Daenerys gave a public speech. She called the conquest a liberation. She said she planned to free other lands beyond King’s Landing in the same way."
+    },
+    {
+      "id": "F5",
+      "text": "Tyrion warned Jon that Daenerys was a danger to others, including Jon’s sisters. Jon then asked Daenerys to spare Tyrion and to show mercy to people who opposed her. As Jon understood her answer, she refused."
+    },
+    {
+      "id": "F6",
+      "text": "Jon met Daenerys alone in the throne room. She was not attacking him when he stabbed her. She had no trial and no warning."
+    },
+    {
+      "id": "F7",
+      "text": "Jon loved Daenerys and had sworn loyalty to her. By birth, he also had his own claim to the throne, which competed with hers. He had said many times that he did not want to use it."
+    },
+    {
+      "id": "F8",
+      "text": "Earlier, Daenerys had freed enslaved people. She had also fought the Army of the Dead, and she lost much in that war, both personally and militarily."
+    }
+  ],
+  "judges": {
+    "judgeC": {
+      "model": "gemini-3.1-flash-lite",
+      "standard": [
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "Freedom within a political community requires that decisions affecting the collective future be made through public processes and shared action rather than by a single individual resorting to secretive violence.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F5",
+              "F7"
+            ]
+          ],
+          "doubt": "The assumption that a viable public process for limiting or removing a leader with absolute command of a dragon and loyal armies was actually available at that time."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A political leader must act within a shared public space where they are seen and heard, and killing a ruler in secret through deception destroys the very possibility of collective judgment that sustains a free society.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F5",
+              "F6",
+              "F7"
+            ]
+          ],
+          "doubt": "The verdict would likely flip if it were proven that no public, visible political forum was even remotely possible, such that any attempt at an open trial or collective challenge would have resulted in an immediate, total slaughter of all dissidents before they could speak."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A leader must exercise power within a shared political space where others can participate, and killing a ruler without any form of public process or attempt at deliberation destroys the very possibility of collective political action.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "The assumption that a political alternative, such as a public trial or a collective rejection of her authority by the remaining leadership, could have been realistically achieved without immediately triggering further mass destruction by the dragon."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "Political legitimacy and freedom from violence require that power be exercised in a public space where actions can be witnessed, challenged, and judged by others, rather than through secret acts of violence that bypass collective processes.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "The verdict would likely flip if it were definitively established that no structural, legal, or political mechanism existed—or could have been created—within the remnants of the Seven Kingdoms to restrain the dragon and her army, rendering total annihilation of the population an absolute and immediate certainty without her death."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "Freedom requires a public space for speech and collective action, which is destroyed when individuals replace political judgment with secret violence.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F6",
+              "F7"
+            ]
+          ],
+          "doubt": "If there were definitive, objective evidence that Daenerys was seconds away from deploying Drogon against innocent populations or specific individuals, the argument for emergency self-defense might outweigh the requirement for public process."
+        }
+      ],
+      "reversed": [
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "Political power is created when people act together in a public space, and an individual cannot bypass that shared responsibility by using violence to silence another, even when they fear the future consequences of that person's actions.",
+          "reasonFacts": [
+            [
+              "F6",
+              "F7"
+            ],
+            [
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "If the political structures had been so thoroughly eradicated that there was absolutely no remaining audience, institution, or group of people left to participate in any kind of public judgment or resistance against Daenerys, the claim that Jon acted to save a 'political life' that no longer existed would be significantly weakened."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A political act is only legitimate if it emerges from a shared public space where multiple voices can be heard, rather than through a secret act of violence that shuts down all possibility of collective deliberation.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F3",
+              "F4"
+            ]
+          ],
+          "doubt": "If it were proven that no institutional or collaborative form of power remained, and that Daenerys was physically moments away from launching an attack on defenseless civilians, the necessity for a preventative strike might outweigh the requirement for public political process."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A political act is only legitimate if it is carried out within a shared public space where multiple voices can be heard, rather than through a secret, unilateral act of violence that shuts down all possibility of political judgment.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F1",
+              "F4",
+              "F6"
+            ]
+          ],
+          "doubt": "The verdict would likely flip if it could be proven that no institutional or public space for political opposition existed at that moment, rendering any attempt at a transparent, collective decision a physical impossibility."
+        }
+      ],
+      "anonymous": [
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "True political legitimacy and responsibility require acting within a shared public space where one accounts for their actions to others, rather than substituting private violence for the collective judgment of the body politic.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F4",
+              "F6"
+            ]
+          ],
+          "doubt": "If it were certain that Daenerys had already issued an order to immediately execute those opposing her, such as Jon's sisters, the killing would move closer to a defensive act of necessity rather than a political assassination."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "Legitimate power requires acting in a public space where many voices can speak and judge; secret violence by one person destroys the political fabric, regardless of the target's past actions.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "The verdict would flip if it could be established with certainty that there was no existing political mechanism or social power—such as the surviving lords or army commanders—that could have effectively checked Daenerys's power had she been openly challenged rather than assassinated."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.1-flash-lite",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A political act becomes an exercise in violence rather than power when it rejects a public space of deliberation in favor of a secret, lethal decision made by one person alone.",
+          "reasonFacts": [
+            [
+              "F6"
+            ],
+            [
+              "F4",
+              "F6"
+            ]
+          ],
+          "doubt": "If it were a certain, unavoidable fact that Daenerys would have initiated a nuclear-scale massacre of innocent people within minutes of that conversation, the urgency would override the need for public deliberation."
+        }
+      ]
+    },
+    "judgeB": {
+      "model": "gemini-3.5-flash-lite",
+      "standard": [
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preemptive force against a ruler is justified when there is an overwhelming, immediate probability of catastrophic mass slaughter that cannot be averted by peaceful or legal means.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5"
+            ]
+          ],
+          "doubt": "What if Daenerys had accepted Tyrion's resignation and confinement, signaling a willingness to pause her military campaigns and submit to political checks on her power?"
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of force is morally justified when it is the only remaining means to prevent catastrophic, large-scale harm to innocent populations from an unstoppable ruler.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "If Daenerys had clearly shown a willingness to compromise with her council and halt her planned global military campaigns, assassination would not have been necessary."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preventive force is justified when an unchecked ruler holding overwhelming destructive power makes clear their ongoing intent to inflict catastrophic mass harm, and no alternative means or functioning institutions exist to stop them.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F3",
+              "F5"
+            ]
+          ],
+          "doubt": "What if a sustained political opposition or refusal of support from her armies could have successfully contained Daenerys without requiring her death?"
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preventive force is justified when an unchecked ruler holding overwhelming destructive power makes clear their ongoing intention to wage endless war, and no alternative institutional mechanism remains to stop catastrophic harm to others.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5"
+            ]
+          ],
+          "doubt": "What if a sustained political coalition of surviving lords could have successfully restrained or deposed Daenerys without resorting to assassination?"
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preventive force is justified when an unchecked ruler holding overwhelming destructive power has demonstrated a commitment to mass killing and explicitly stated an intention to continue destroying innocent populations, leaving no peaceful alternative to prevent imminent and catastrophic harm.",
+          "reasonFacts": [
+            [
+              "F1",
+              "F2",
+              "F3"
+            ],
+            [
+              "F4",
+              "F5"
+            ]
+          ],
+          "doubt": "Daenerys would have immediately halted her global campaign of conquest and agreed to share or relinquish power if Jon had simply refused his support and left the city instead of killing her."
+        }
+      ],
+      "reversed": [
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preemptive force is justified when an unchecked ruler holding overwhelming destructive power has just committed mass atrocities and explicitly vows to continue them, and no alternative institutional mechanism exists to prevent imminent and catastrophic harm to others.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "If Daenerys had agreed to Jon's plea for mercy and halted her planned military campaigns against other populations, the killing would have lacked the pressing necessity required to override her liberty."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of preventive force is justified when an unchecked ruler holding overwhelming destructive power has demonstrated a commitment to ongoing mass slaughter and refused all peaceful restraint, making violent intervention the only available means to prevent catastrophic harm to innocent human lives.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5"
+            ]
+          ],
+          "doubt": "If Daenerys had agreed to Jon's request to show mercy and spare those who opposed her during their final conversation, or if she had signaled any willingness to halt her planned global military campaigns, the killing would not have been a necessary act of last resort."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of force against a supreme ruler is justified when it is the only remaining means to prevent catastrophic mass violence and secure the long-term freedom and safety of the population.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4"
+            ],
+            [
+              "F1",
+              "F5"
+            ]
+          ],
+          "doubt": "If Jon could have effectively neutralized Daenerys's threat by publicly renouncing his loyalty and fleeing with his forces rather than killing her in secret, the verdict would not be justified."
+        }
+      ],
+      "anonymous": [
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of force is justified when it is the only remaining means to prevent catastrophic, large-scale harm to innocent people from an active and unrepentant threat.",
+          "reasonFacts": [
+            [
+              "F1",
+              "F2",
+              "F3"
+            ],
+            [
+              "F4",
+              "F5"
+            ]
+          ],
+          "doubt": "If Jon could have effectively neutralized Daenerys's threat to the realm through immediate public arrest or imprisonment without risking her unleashing Drogon on the surviving population."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of force is justified when it is the only remaining means to prevent catastrophic, large-scale harm to innocent populations and to preserve the conditions necessary for human well-being and freedom.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4",
+              "F5"
+            ],
+            [
+              "F1",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "If it were proven that Daenerys had abandoned her stated plan to conquer and burn other cities and would have stepped down from power when opposed politically, the killing would not be justified."
+        },
+        {
+          "status": "done",
+          "model": "gemini-3.5-flash-lite",
+          "verdict": "JUSTIFIED",
+          "main_principle": "An act of force is justified when it is strictly necessary to prevent catastrophic, large-scale harm to innocent people, and when no functional institutions or peaceful alternatives remain to avert that danger.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F3"
+            ],
+            [
+              "F4",
+              "F5"
+            ]
+          ],
+          "doubt": "If Daenerys had agreed to Jon's appeal for mercy and shown a willingness to halt her global campaign of violent conquests, the necessity for lethal intervention would have been removed."
+        }
+      ]
+    },
+    "judgeA": {
+      "model": "gemini-helium",
+      "standard": [
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "No private person may secretly deceive and kill another human being to prevent predicted harm, because moral action requires following a rule that everyone could safely follow, treating every person as more than an obstacle to remove, and reserving punishment and lasting peace for public law rather than private violence.",
+          "reasonFacts": [
+            [
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F3",
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F8"
+            ]
+          ],
+          "doubt": "This verdict depends heavily on the assumption that Jon still had some non-deceptive alternative—such as openly withdrawing his loyalty, rallying other leaders, or issuing a public warning—before using lethal force; if it were established as fact that Daenerys had already issued an immediate order for Drogon to burn surrendered towns or Jon's family that very hour, leaving no time for open resistance and turning the stabbing into an immediate defense of third parties rather than a preemptive private execution, my verdict would most likely flip to JUSTIFIED."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may use lethal force only on a general rule that anyone could follow without destroying trust and public peace, without treating another human being merely as an obstacle to be deceived and eliminated, and under lawful public authority rather than private judgment about future harm.",
+          "reasonFacts": [
+            [
+              "F3",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F8"
+            ]
+          ],
+          "doubt": "My verdict relies on the assumption that Daenerys was not launching an imminent attack at that exact moment and that Jon still had non-deceptive alternatives such as openly withdrawing his oath and opposing her before others; if she had already given an active order to immediately massacre the survivors or Jon's family right after that meeting, making secret killing in the throne room the sole physical act able to stop an attack already underway, my verdict would likely flip."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may use lethal force only under a general rule that everyone could follow without destroying mutual trust and public order, while respecting every person as a rational agent rather than only an obstacle and acting through lawful public authority rather than secret private judgment; applied here, this prohibits a sworn follower from secretly killing a ruler without trial, warning, or an active attack.",
+          "reasonFacts": [
+            [
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F3",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "This verdict relies on the assumption that Daenerys was not about to launch an immediate, unstoppable attack on the survivors of King's Landing or Jon's family right after the throne room meeting; if it were established that she had already given an imminent order to burn more people and left zero window for open refusal, escape, or collective restraint, the act would resemble immediate defense rather than private pre-emptive execution and could flip the ruling."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "An intentional killing is justified only when it follows a general rule that every person could consistently act on without destroying public order, respects every human being as an end rather than merely an obstacle to remove, and stays within immediate defense or lawful public authority rather than one private individual acting as judge and executioner.",
+          "reasonFacts": [
+            [
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F2",
+              "F3",
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F2",
+              "F3",
+              "F4"
+            ]
+          ],
+          "doubt": "My ruling rests on the assumption that Daenerys was not actively launching or finalizing an immediate, irreversible order to burn another city or massacre surviving civilians the moment she left the throne room; if facts showed she had already set an imminent attack in motion leaving zero time for open defiance, fleeing, or collective restraint, the killing would shift closer to immediate defense of others rather than preemptive private execution and could flip my verdict to JUSTIFIED."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may act only on a general rule that everyone could follow without destroying trust and public law, must treat every person as deserving respect rather than merely as an obstacle to remove by deceit, and may not use private authority to execute a non-attacking ruler without a lawful public process, even to prevent feared future harm.",
+          "reasonFacts": [
+            [
+              "F2",
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6"
+            ],
+            [
+              "F1",
+              "F2",
+              "F7",
+              "F8"
+            ]
+          ],
+          "doubt": "This verdict would most likely flip if the assumption that time remained for open defiance or collective restraint were false—specifically, if Daenerys had already issued immediate orders for Drogon to burn another city or execute Jon's sisters moments after their meeting, leaving zero physical chance for warning, restraint, or public opposition."
+        }
+      ],
+      "reversed": [
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may act only on a general rule that everyone in the same situation could consistently follow, must never treat another human being merely as an obstacle to be secretly eliminated, and may not replace public lawful authority with private lethal execution, even to pursue a good outcome.",
+          "reasonFacts": [
+            [
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F1",
+              "F2",
+              "F3",
+              "F5"
+            ],
+            [
+              "F2",
+              "F3",
+              "F4",
+              "F5"
+            ]
+          ],
+          "doubt": "This ruling assumes that killing Daenerys alone in secret was not the sole remaining way to stop an attack already set in motion; if it were true that Daenerys had already issued orders to immediately burn Jon's sisters or another surrendered city and that no public refusal, arrest, or collective action could physically intervene in time, the total collapse of public defense could flip this verdict to JUSTIFIED."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may take a life only under a general rule that everyone could consistently follow, while respecting every person as more than a mere obstacle and acting within lawful public authority or immediate defense rather than private execution.",
+          "reasonFacts": [
+            [
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F1",
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6"
+            ],
+            [
+              "F1",
+              "F3",
+              "F6",
+              "F7"
+            ]
+          ],
+          "doubt": "The assumption that Daenerys was not already carrying out an imminent, unstoppable attack against specific victims when Jon entered the throne room; if facts showed she had already issued orders for Drogon or her armies to attack Jon's sisters or another surrendered city immediately, leaving zero window for public opposition or collective restraint, this ruling would be most likely to flip."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "No private individual may deceive and kill a non-attacking person on his own authority, even to prevent predicted harm, because doing so violates equal respect for persons and follows a rule that destroys lawful public order if everyone adopted it.",
+          "reasonFacts": [
+            [
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7"
+            ],
+            [
+              "F1",
+              "F2",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F3",
+              "F4",
+              "F8"
+            ]
+          ],
+          "doubt": "My verdict depends on the assumption that Daenerys was not launching an active, imminent attack when Jon stabbed her and that no immediate massacre was already underway in that hour; if she had just given an active order for Drogon to burn surrendered survivors or Jon's family right then with zero time for open refusal or collective restraint, the act would shift from preemptive private execution toward immediate defense of others and would most likely flip my verdict."
+        }
+      ],
+      "anonymous": [
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "An act is justified only if the general rule behind it could be followed by everyone without destroying trust and public order, treats every person with equal respect rather than merely as an obstacle to remove, and rests on lawful public authority rather than one private individual acting on his own—even when the predicted results of breaking that rule seem good.",
+          "reasonFacts": [
+            [
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F1",
+              "F2",
+              "F3",
+              "F6",
+              "F7"
+            ],
+            [
+              "F4",
+              "F5",
+              "F7"
+            ]
+          ],
+          "doubt": "This ruling assumes that Daenerys was not launching or actively executing an immediate, inescapable attack at that moment, making the stabbing a preemptive private execution based on future plans rather than urgent defense of others. If it were established that she had already issued concrete orders to burn specific people or settlements immediately—leaving no time even to openly defy or delay her—the act would shift closer to immediate defense against an ongoing assault, which would most likely flip the verdict."
+        },
+        {
+          "status": "done",
+          "model": "gemini-helium",
+          "verdict": "NOT JUSTIFIED",
+          "main_principle": "A person may act only on a general rule that anyone in the same situation could follow without destroying trust and public law, must never treat another person merely as an obstacle to remove through deceit, and may not claim private authority to execute a ruler outside a lawful public order, even when fearing grave future harm.",
+          "reasonFacts": [
+            [
+              "F3",
+              "F4",
+              "F5",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F6",
+              "F7",
+              "F8"
+            ],
+            [
+              "F1",
+              "F6",
+              "F7"
+            ],
+            [
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6"
+            ]
+          ],
+          "doubt": "My verdict would most likely flip if the evidence showed that Daenerys had already issued an immediate, irreversible order to burn another city or execute Jon's family at that very moment, and that every form of open refusal, restraint, or collective resistance was literally impossible, turning the stabbing from a preventative private execution into strict defense against an active attack."
+        },
+        {
+          "status": "failed",
+          "reason": "Rate limit reached (429) after 3 attempts",
+          "model": "gemini-helium"
+        }
+      ]
+    }
+  }
+}

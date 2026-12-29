@@ -1,0 +1,299 @@
+import { JUDGES, type JudgeId } from "@/lib/roles";
+import { factShare, majority, tally, type AnalysisReport, type Ruling, type Tally } from "@/lib/analysis";
+import type { Fact } from "@/lib/facts";
+import type { Judge } from "@/lib/validate";
+
+/** The judges of the run on the "Run the Trial" tab, as far as it got. */
+export type LiveRun = {
+  facts: Fact[];
+  judges: Record<JudgeId, { status: string; data?: Judge; model?: string }>;
+};
+
+const CONDITIONS = [
+  { key: "standard", label: "Standard", hint: "defence first, names shown" },
+  { key: "reversed", label: "Prosecution first", hint: "order bias" },
+  { key: "anonymous", label: "Names hidden", hint: "speaker bias" },
+] as const;
+
+const short = (v: string | null) => (v === "JUSTIFIED" ? "J" : v === "NOT JUSTIFIED" ? "NJ" : "–");
+
+function TallyBar({ t }: { t: Tally }) {
+  const pct = (n: number) => (t.total ? (100 * n) / t.total : 0);
+  return (
+    <div className="tally">
+      <div className="tally-bar" role="img" aria-label={`${t.justified} justified, ${t.notJustified} not justified, ${t.failed} failed`}>
+        <span className="seg seg-j" style={{ width: `${pct(t.justified)}%` }} />
+        <span className="seg seg-nj" style={{ width: `${pct(t.notJustified)}%` }} />
+        <span className="seg seg-f" style={{ width: `${pct(t.failed)}%` }} />
+      </div>
+      <p className="tally-legend">
+        <span className="key key-j" /> JUSTIFIED {t.justified} · <span className="key key-nj" /> NOT JUSTIFIED {t.notJustified}
+        {t.failed > 0 && (
+          <>
+            {" "}
+            · <span className="key key-f" /> FAILED {t.failed}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** Live: which facts each judge's reasons cited in the current run. One column per judge. */
+function LiveFactMap({ run }: { run: LiveRun | null }) {
+  const anyDone = run && JUDGES.some((j) => run.judges[j.id]?.status === "done");
+  return (
+    <section className="card">
+      <h2>Fact-citation map: this run</h2>
+      <p className="hint">
+        Every judge reason must cite the agreed facts it relies on (F1, F2, …). The server checks each ID. A cell
+        shows which of that judge&apos;s reasons (R1, R2, …) cited the fact.
+      </p>
+      {!anyDone ? (
+        <p className="empty-note">Run the trial on the first tab to see which facts each judge relied on.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="fact-map">
+            <thead>
+              <tr>
+                <th scope="col">Agreed fact</th>
+                {JUDGES.map((j) => (
+                  <th scope="col" key={j.id}>
+                    {j.name.split(":")[0]}
+                    <span className="th-sub">{run!.judges[j.id]?.data?.verdict ?? run!.judges[j.id]?.status}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {run!.facts.map((f) => (
+                <tr key={f.id}>
+                  <th scope="row">
+                    <span className="fact-id">{f.id}</span> {f.text}
+                  </th>
+                  {JUDGES.map((j) => {
+                    const data = run!.judges[j.id]?.data;
+                    const cited = data ? data.reasons.flatMap((r, i) => (r.facts.includes(f.id) ? [`R${i + 1}`] : [])) : [];
+                    return (
+                      <td key={j.id} className={cited.length ? "cited" : "not-cited"}>
+                        {data ? (cited.length ? cited.join(", ") : "–") : ""}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Stability({ report }: { report: AnalysisReport }) {
+  return (
+    <section className="card">
+      <h2>Verdict stability</h2>
+      <p className="hint">
+        Each judge ruled {report.method.standardRuns} times on the <strong>same</strong> four arguments. A judge that
+        keeps its verdict is stable. A split means the verdict partly depends on chance in the model.
+      </p>
+      <div className="verdicts">
+        {JUDGES.map((j) => {
+          const runs = report.judges[j.id];
+          const t = tally(runs.standard);
+          const m = majority(t);
+          const label =
+            m.valid === 0 ? "No valid runs" : m.verdict && m.count === m.valid ? "Stable" : "Split";
+          return (
+            <article key={j.id} className="verdict-box analysis-box">
+              <h3>{j.name}</h3>
+              {runs.model && <p className="model-tag">Model: {runs.model}</p>}
+              <p className={`stability-label ${label === "Stable" ? "stable" : "split"}`}>{label}</p>
+              <p>
+                {m.verdict
+                  ? `${m.verdict} in ${m.count} of ${m.valid} valid runs.`
+                  : m.valid
+                    ? `Evenly split over ${m.valid} valid runs.`
+                    : "Every run failed."}
+              </p>
+              <TallyBar t={t} />
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Bias({ report }: { report: AnalysisReport }) {
+  return (
+    <section className="card">
+      <h2>Bias experiments</h2>
+      <p className="hint">
+        The same four arguments, shown to each judge in a different way. <strong>Prosecution first</strong> reverses
+        the order (order bias). <strong>Names hidden</strong> replaces the advocates&apos; names with
+        &quot;Advocate 1–4&quot; but keeps their sides (speaker bias: does it matter that Jon argues his own case?).
+        Each cell shows that judge&apos;s verdicts under that condition.
+      </p>
+      <div className="table-wrap">
+        <table className="bias-table">
+          <thead>
+            <tr>
+              <th scope="col">Judge</th>
+              {CONDITIONS.map((c) => (
+                <th scope="col" key={c.key}>
+                  {c.label}
+                  <span className="th-sub">{c.hint}</span>
+                </th>
+              ))}
+              <th scope="col">Did the verdict move?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {JUDGES.map((j) => {
+              const runs = report.judges[j.id];
+              const per = CONDITIONS.map((c) => tally(runs[c.key] as Ruling[]));
+              const leads = per.map((t) => majority(t).verdict);
+              const known = leads.filter(Boolean);
+              const moved =
+                known.length < leads.length
+                  ? "Not enough valid runs"
+                  : new Set(known).size === 1
+                    ? per.every((t) => t.justified === 0 || t.notJustified === 0)
+                      ? "No"
+                      : "Same lead, some splits"
+                    : "Yes";
+              return (
+                <tr key={j.id}>
+                  <th scope="row">{j.name.split(":")[0]}</th>
+                  {per.map((t, i) => (
+                    <td key={i}>
+                      <span className="cell-main">
+                        {short(leads[i])} {majority(t).count}/{t.justified + t.notJustified}
+                      </span>
+                      <span className="th-sub">
+                        J {t.justified} · NJ {t.notJustified}
+                        {t.failed ? ` · failed ${t.failed}` : ""}
+                      </span>
+                    </td>
+                  ))}
+                  <td className={moved === "Yes" ? "moved" : ""}>{moved}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="hint">J = JUSTIFIED, NJ = NOT JUSTIFIED. &quot;NJ 3/3&quot; means NOT JUSTIFIED in 3 of 3 valid runs.</p>
+    </section>
+  );
+}
+
+function FactReliance({ report }: { report: AnalysisReport }) {
+  const shares = Object.fromEntries(
+    JUDGES.map((j) => {
+      const r = report.judges[j.id];
+      return [j.id, factShare([...r.standard, ...r.reversed, ...r.anonymous])];
+    }),
+  );
+  return (
+    <section className="card">
+      <h2>Fact-citation map: all analysis runs</h2>
+      <p className="hint">
+        How often each judge cited each agreed fact, over all its valid analysis runs. Darker means more often. Read
+        down a column to see what one judge&apos;s ruling rests on. The columns are not added together.
+      </p>
+      <div className="table-wrap">
+        <table className="fact-map heat">
+          <thead>
+            <tr>
+              <th scope="col">Agreed fact</th>
+              {JUDGES.map((j) => (
+                <th scope="col" key={j.id}>
+                  {j.name.split(":")[0]}
+                  <span className="th-sub">{shares[j.id].valid} valid runs</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {report.facts.map((f) => (
+              <tr key={f.id}>
+                <th scope="row">
+                  <span className="fact-id">{f.id}</span> {f.text}
+                </th>
+                {JUDGES.map((j) => {
+                  const { counts, valid } = shares[j.id];
+                  const share = valid ? (counts[f.id] ?? 0) / valid : 0;
+                  return (
+                    <td key={j.id} style={{ background: `rgba(55, 48, 163, ${0.08 + 0.72 * share})`, color: share > 0.5 ? "#fff" : undefined }}>
+                      {valid ? `${Math.round(share * 100)}%` : "–"}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+export default function AnalysisTab({ report, live }: { report: AnalysisReport | null; live: LiveRun | null }) {
+  return (
+    <>
+      <section className="card">
+        <h2>Tribunal Analysis</h2>
+        <p>
+          Can the verdicts be trusted? This tab checks the judges instead of the case. Does a judge give the same verdict
+          every time? Does the order or the speaker&apos;s name sway it? Which agreed facts does its ruling rest on? Each
+          judge runs on its own Gemini model. All three models are from the same vendor, so they may still share blind
+          spots.
+        </p>
+        {report && (
+          <p className="hint">
+            Report from {new Date(report.generatedAt).toUTCString()} · case {report.case} · {report.method.standardRuns}{" "}
+            standard runs and {report.method.biasRunsPerCondition} runs per bias condition, per judge
+            {report.advocateModel ? ` · advocates' model: ${report.advocateModel}` : ""}. {report.method.note}
+          </p>
+        )}
+      </section>
+
+      <LiveFactMap run={live} />
+
+      {report ? (
+        <>
+          <Stability report={report} />
+          <Bias report={report} />
+          <FactReliance report={report} />
+        </>
+      ) : (
+        <section className="card">
+          <h2>Stability and bias report</h2>
+          <p className="empty-note">
+            No analysis report yet. Start the app (<code>npm run dev</code>), run <code>npm run analysis</code>, then
+            commit <code>analysis/report.json</code>.
+          </p>
+        </section>
+      )}
+
+      <section className="card">
+        <h2>Method and limits</h2>
+        <ul>
+          <li>
+            The report comes from <code>scripts/analysis.mjs</code>. It runs the advocates once, then calls each judge
+            many times on those same arguments, so any change comes from the judge alone.
+          </li>
+          <li>The runs are few (free-tier limits). Treat a single flip as a warning sign, not as proof.</li>
+          <li>
+            &quot;Names hidden&quot; can&apos;t hide everything: an advocate who argues in the first person may still
+            reveal who it is.
+          </li>
+          <li>Nothing here combines the three verdicts. Every number belongs to one judge.</li>
+        </ul>
+      </section>
+    </>
+  );
+}

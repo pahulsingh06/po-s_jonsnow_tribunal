@@ -1,11 +1,24 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { AnalysisReport } from "@/lib/analysis";
 import { readPrompt } from "@/lib/prompts";
 import CaseSummary from "./CaseSummary";
-import TribunalRunner from "./TribunalRunner";
+import TribunalApp from "./TribunalApp";
+
+/** analysis/report.json from scripts/analysis.mjs, or null if it hasn't been generated yet. */
+async function readReport(): Promise<AnalysisReport | null> {
+  try {
+    return JSON.parse(await readFile(path.join(process.cwd(), "analysis", "report.json"), "utf-8"));
+  } catch {
+    return null;
+  }
+}
 
 export default async function Home() {
-  const [caseSummary, chargeSheet] = await Promise.all([
+  const [caseSummary, chargeSheet, report] = await Promise.all([
     readPrompt("case-summary.md"),
     readPrompt("charge-sheet.md"),
+    readReport(),
   ]);
 
   return (
@@ -19,9 +32,7 @@ export default async function Home() {
         </p>
       </header>
 
-      <CaseSummary markdown={caseSummary} />
-
-      <TribunalRunner initialChargeSheet={chargeSheet} />
+      <TribunalApp caseSummary={<CaseSummary markdown={caseSummary} />} initialChargeSheet={chargeSheet} report={report} />
     </main>
   );
 }

@@ -15,6 +15,7 @@ In scope:
 
 Out of scope:
 - User accounts, a database, saving past runs.
+  (The analysis report, `analysis/report.json`, is made offline by `scripts/analysis.mjs` and committed as a file. The app itself saves nothing at run time.)
 - Testing with other cases. The charge sheet box accepts any text, but only Jon Snow is tested.
 
 ## 3. Technology
@@ -98,7 +99,9 @@ The server checks every reply. A reply **fails** if:
 
 A failed role is shown as **FAILED** with the reason. A failure is never shown as a verdict, and no default text is filled in.
 
-## 7. Interface (one page)
+## 7. Interface (one page, two tabs)
+
+The page has two tabs: **Run the Trial** (the Tribunal itself, on a Game of Thrones background picture, `public/images/trial-background.jpg`) and **Tribunal Analysis** (checks on the judges). Switching tabs never stops or loses a run.
 
 **User flow**
 1. The user opens the page and sees the case summary and the charge sheet box, filled in with the Jon Snow case.
@@ -106,16 +109,27 @@ A failed role is shown as **FAILED** with the reason. A failure is never shown a
 3. The page shows the live status of all 7 roles.
 4. Results appear. The user can read them, then run again.
 
-**Information hierarchy (top to bottom)**
+**Run the Trial tab (top to bottom)**
 1. Title, plus one line explaining what the Tribunal does.
 2. **Case summary:** the defendant, the deceased, what happened, the exact question, the allowed verdicts, and a short plain-language background for people who haven't seen the show.
 3. Charge sheet text box and **Run Tribunal** button.
 4. Status row: 7 chips, each showing waiting / running / done / failed.
 5. **Arguments:** defence (Jon, Tyrion) on the left, prosecution (Daenerys, Grey Worm) on the right.
-6. **Verdicts:** 3 cards side by side, each with the verdict in large type, then the principle, reasons, objection and doubt. A note underneath says: "The verdicts are separate and are not combined. The final judgment is yours."
+6. **Verdicts:** 3 cards side by side, each with the verdict in large type, the model that produced it, then the principle, the reasons (each with the IDs of the facts it cites), the objection and the doubt. A note underneath says: "The verdicts are separate and are not combined. The final judgment is yours."
+7. **Your verdict:** once at least one judge has ruled, the user can pick JUSTIFIED or NOT JUSTIFIED. The page then shows, judge by judge, whether that judge agrees. The choice stays in the browser and is never saved or sent. The judges are compared with the user one at a time and never counted together.
+
+**Tribunal Analysis tab (top to bottom)**
+1. What the tab checks, and its limits. All three judge models are Gemini models, so they may share blind spots.
+2. **Fact-citation map, this run:** the agreed facts (F1…) down the side, one column per judge, and in each cell the reasons (R1, R2, …) that cited that fact. Empty until a run has a judge ruling.
+3. From `analysis/report.json`, made by `npm run analysis` against a running copy of the app (the script never reads the key). The 4 advocates run once, then each judge rules again and again on those same arguments:
+   - **Verdict stability:** N standard runs per judge (default 5): "Stable" or "Split", with that judge's verdict counts.
+   - **Bias experiments:** per judge, the verdicts when the prosecution is shown first (order bias) and when the advocates' names are hidden but their sides kept (speaker bias), next to the standard runs, and whether the verdict moved (default 3 runs per condition).
+   - **Fact-citation map, all analysis runs:** for each judge, how often each fact was cited.
+   If there is no report yet, the tab says how to make one.
+4. Method and limits. Every number belongs to one judge; nothing combines the three verdicts.
 
 **Interaction model**
-- One text box and one button. Nothing else is needed.
+- One text box and one **Run Tribunal** button. Besides these: the two tabs, a **Try again** button on a failed judge, and the two **Your verdict** buttons.
 - The button is disabled while a run is in progress or when the box is empty.
 
 **Feedback**

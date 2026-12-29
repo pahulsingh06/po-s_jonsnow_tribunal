@@ -295,3 +295,177 @@ button:disabled {
   border: 1px solid #c7d2fe;
   cursor: help;
 }
+
+/* ---- Tabs (SPEC §7) ---- */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid #1c1c1c;
+  margin-bottom: 1.25rem;
+}
+.tab {
+  background: transparent;
+  color: #1c1c1c;
+  border-radius: 6px 6px 0 0;
+  padding: 0.55rem 1.2rem;
+}
+.tab:hover {
+  background: #e9e6df;
+}
+.tab-active,
+.tab-active:hover {
+  background: #1c1c1c;
+  color: #fff;
+}
+.panel[hidden] {
+  display: none;
+}
+
+/* "Run the Trial" background. Put the picture at public/images/trial-background.jpg;
+   without it the plain page colour shows. */
+.panel-trial {
+  background-color: #f6f5f2;
+  background-image: linear-gradient(rgba(246, 245, 242, 0.35), rgba(246, 245, 242, 0.35)),
+    url("/images/trial-background.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0 -1rem;
+}
+
+/* ---- Your verdict ---- */
+.choice {
+  background: #fff;
+  color: #1c1c1c;
+  border: 2px solid #1c1c1c;
+}
+.choice-active {
+  background: #1c1c1c;
+  color: #fff;
+}
+.agree-list {
+  margin: 0.9rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+.agree-list li {
+  margin-bottom: 0.3rem;
+}
+.agree-list .agree {
+  color: #1b5e20;
+}
+.agree-list .disagree {
+  color: #7a1c1c;
+}
+
+/* ---- Tribunal Analysis ---- */
+.empty-note {
+  color: #555;
+  font-style: italic;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.fact-map,
+.bias-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.fact-map th,
+.fact-map td,
+.bias-table th,
+.bias-table td {
+  border: 1px solid #e2e0da;
+  padding: 0.45rem 0.6rem;
+  vertical-align: top;
+  text-align: left;
+}
+.fact-map td,
+.bias-table td {
+  text-align: center;
+  white-space: nowrap;
+}
+.fact-map thead th,
+.bias-table thead th {
+  background: #f1efe9;
+}
+.fact-map tbody th {
+  font-weight: 400;
+  min-width: 18rem;
+}
+.th-sub {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #6b7280;
+}
+.fact-id {
+  font-weight: 700;
+  color: #3730a3;
+}
+.fact-map td.cited {
+  background: #eef2ff;
+  font-weight: 600;
+  color: #3730a3;
+}
+.fact-map td.not-cited {
+  color: #9ca3af;
+}
+.cell-main {
+  font-weight: 700;
+}
+.bias-table td.moved {
+  color: #7a1c1c;
+  font-weight: 700;
+}
+.analysis-box h3 {
+  margin-top: 0;
+}
+.stability-label {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0.2rem 0;
+}
+.stability-label.stable {
+  color: #1b5e20;
+}
+.stability-label.split {
+  color: #92400e;
+}
+.tally-bar {
+  display: flex;
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: #e5e7eb;
+}
+.seg {
+  display: block;
+  height: 100%;
+}
+.seg-j,
+.key-j {
+  background: #2e7d32;
+}
+.seg-nj,
+.key-nj {
+  background: #9b2c2c;
+}
+.seg-f,
+.key-f {
+  background: #9ca3af;
+}
+.tally-legend {
+  font-size: 0.78rem;
+  color: #444;
+  margin-top: 0.3rem;
+}
+.key {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  vertical-align: middle;
+}
