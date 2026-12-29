@@ -811,8 +811,6 @@ I added the "one run, hint not proof" wording so the page doesn't claim more tha
 - SPEC.md: removed §9 Milestones. The SPEC now ends with §8 Definition of done.
 - DECISIONS.md:
   - wording tidied
-  - removed the Vercel Functions setting check, which the user had done
-  - removed the grid column-heading note
   - corrected two places that used "herself" for the user to "themselves"
 - GitHub description: the `gh` CLI isn't installed here, and the agent did not take the GitHub token from the credential manager. The user sets the description in the repository settings.
 
