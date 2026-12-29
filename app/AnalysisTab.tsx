@@ -259,6 +259,12 @@ function ProfileByModel({ grid }: { grid: CrossedGrid | undefined }) {
           <p>
             <strong>Reading:</strong> {GRID_READING[readGrid(grid)]}
           </p>
+          <p>
+            <strong>First sign:</strong> Judge A ruled NOT JUSTIFIED on <code>gemini-helium</code> (every analysis
+            run) and again after it moved to <code>gemini-3.1-flash-lite</code> (live run, 29 Dec). Its verdict seems to
+            come from its instructions (the Kant profile), not from the model. That&apos;s a good sign. It is one run on
+            the new model, so it&apos;s a hint, not proof.
+          </p>
           <p className="hint">
             {grid.runsPerCell} run per cell, one call at a time, {grid.pauseMs / 1000} s apart · {new Date(grid.generatedAt).toUTCString()}
             {grid.stoppedEarly ? ` · Stopped early: ${grid.stoppedEarly} (free-tier limit). The other cells are not run yet.` : ""}

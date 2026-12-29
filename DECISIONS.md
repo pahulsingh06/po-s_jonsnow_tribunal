@@ -782,3 +782,38 @@ Step 2 was done at 22:36, so this went ahead.
 **Open issues:**
 - SPEC §3 says the three judge models are set to three different Gemini models. Tonight that is true for two of the three. Switch Judge A back to `gemini-helium` (or another free model) once its quota resets at midnight Pacific time, or update SPEC §3 if the shared model stays.
 - The planned profile × model grid run would also make clear how much of Judge A's behaviour came from the model.
+
+## 2026-12-29 · Live results after the switch: everything works; Judge A keeps its verdict on a new model
+
+**Asked:** The user ran the live site and reports that everything works. Record the results. Add a short line saying that Judge A still ruling NOT JUSTIFIED after its model changed means the verdict comes from the judge's instructions, not the model, which is a good thing.
+
+**Live run (user, 29 Dec 2026, after Judge A moved to `gemini-3.1-flash-lite`):** all 7 roles done, with no FAILED card and no retry needed.
+
+| Role | Model | Result | Facts cited |
+|---|---|---|---|
+| Jon Snow (defence) | gemini-3.5-flash-lite | "a tragic last resort" | n/a |
+| Tyrion Lannister (defence) | gemini-3.5-flash-lite | "fully justified" | n/a |
+| Daenerys Targaryen (prosecution) | gemini-3.5-flash-lite | not justified | n/a |
+| Grey Worm (prosecution) | gemini-3.5-flash-lite | not justified | n/a |
+| Judge A (Kant) | gemini-3.1-flash-lite | **NOT JUSTIFIED** | R1 F6, R2 F6 |
+| Judge B (Mill) | gemini-3.5-flash-lite | **JUSTIFIED** | R1 F2+F3, R2 F4+F5 |
+| Judge C (Arendt) | gemini-3.1-flash-lite | **NOT JUSTIFIED** | R1 F6, R2 F6+F7 |
+
+- Every judge principle is a full sentence, not a book title. Every doubt names a specific alternative or assumption, for example "an attempt to capture and detain the ruler".
+- The fact-citation map, model tags, the Your verdict panel and the two tabs all show correctly (the user's paste of both tabs).
+- The Behind the Verdicts report is unchanged and still shows `gemini-helium` for Judge A, because that is the model it was made with. The Profile × model grid still shows the stopped first attempt (1 FAILED cell, 8 "not run yet").
+
+**What the run shows:**
+1. **Judge A's verdict held across models.** It was NOT JUSTIFIED on `gemini-helium` (5/5 standard runs, plus every bias run) and NOT JUSTIFIED on `gemini-3.1-flash-lite`. This suggests the verdict comes from the Kant profile's instructions, not from the model, which is what the design wants. It is **one run** on the new model, so it is a hint, not proof. The full Profile × model grid is the proper test.
+2. **Judge A's citation padding went away with the model.** On `gemini-helium` it cited all 8 facts in every analysis run. On `gemini-3.1-flash-lite` it cited only F6 ("alone, no trial, no warning"), the fact a duty-and-lawful-authority profile should rest on. So the padding looks like a habit of `gemini-helium`, not of the profile. Again this is one run.
+3. **Judge B still differs from A and C**, and it still cites harm facts (F2–F5) while A and C cite F6. Judges A and C now share a model and still differ from B. That fits "the profile drives the verdict", but B's model is also different, so only the grid can separate the two.
+
+**Done:** one line on Behind the Verdicts, under the Profile × model grid's "Reading":
+
+> **First sign:** Judge A ruled NOT JUSTIFIED on `gemini-helium` (every analysis run) and again after it moved to `gemini-3.1-flash-lite` (live run, 29 Dec). Its verdict seems to come from its instructions (the Kant profile), not from the model. That's a good sign. It is one run on the new model, so it's a hint, not proof.
+
+I added the "one run, hint not proof" wording so the page doesn't claim more than the evidence shows.
+
+**Checked:** `npm run build` and `npm test` (49/49) pass. The built page contains the line.
+
+**Open issue (seen in the user's paste, not changed):** in the Profile × model grid, the column headings for Judge B's and Judge C's models say just "model". The stopped run never reached those models, so their names weren't recorded. They fill in when the grid is rerun.
