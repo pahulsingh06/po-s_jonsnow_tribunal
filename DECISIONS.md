@@ -614,3 +614,16 @@ Chosen: **Judge A `gemini-helium`, Judge B `gemini-3.5-flash-lite`, Judge C `gem
   - remove the OpenRouter variables on Vercel
   - redeploy
   - add the background picture
+
+## 2026-12-29 · README brought up to date
+
+**Asked:** Polish the README status.
+
+**Done:**
+- "What it does" now covers both tabs, the per-judge models, fact citations, Try again and Your verdict.
+- "Current status" gives the analysis results.
+- "Settings" lists the five Gemini variables, with the models chosen today.
+- New sections: "Making the analysis report" and "Background picture".
+- "How it is built" lists the new files.
+
+**Checked:** the links and file names in the README exist in the repo. `npm test`: 43/43 pass.
